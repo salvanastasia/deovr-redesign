@@ -1,0 +1,175 @@
+// Builds src/previews.json: one short, light Pixabay clip per catalog video, matched by topic.
+// Usage:  PIXABAY_API_KEY=xxxx node scripts/pixabay-previews.mjs [--store] [--optional]
+//   --optional  no key → skip quietly (used by `prebuild`, so builds never fail without a key)
+// Free key: https://pixabay.com/api/docs/ . Pixabay allows embedding videos directly; with --store
+// the chosen "tiny" renditions are downloaded to public/previews/ instead (their recommendation).
+// Results are written once at build time, which also satisfies the API's 24 h caching rule.
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const key = process.env.PIXABAY_API_KEY;
+const optional = process.argv.includes("--optional");
+const store = process.argv.includes("--store");
+if (!key) {
+  if (optional) {
+    console.log("previews: PIXABAY_API_KEY not set, keeping src/previews.json as is.");
+    process.exit(0);
+  }
+  console.error("Set PIXABAY_API_KEY (free at https://pixabay.com/api/docs/).");
+  process.exit(1);
+}
+const outFile = new URL("../src/previews.json", import.meta.url);
+// Pixabay asks for API results to be cached for 24 h: reuse the last result while it's fresh.
+// node_modules/.cache survives between Vercel builds.
+const cacheDir = new URL("../node_modules/.cache/", import.meta.url);
+const cacheFile = new URL("pixabay-previews.json", cacheDir);
+const DAY = 24 * 60 * 60 * 1000;
+
+// title keywords → search query (first match wins)
+const topics = [
+  [/train street|café|cafe/i, "train city street night"],
+  [/puffin/i, "puffin cliff"],
+  [/machinima|street fighter|final fantasy|ace combat|alien/i, "neon cyberpunk city"],
+  [/greece/i, "greece islands sea"],
+  [/lantern|hội an|hoi an|vietnam|hanoi/i, "lantern night street asia"],
+  [/volcano|kirishima/i, "volcano aerial clouds"],
+  [/market/i, "outdoor market crowd"],
+  [/positano|amalfi/i, "amalfi coast"],
+  [/cliff|uluwatu|bali/i, "sea cliffs sunset"],
+  [/driving|road|rice|mx-5/i, "driving countryside road"],
+  [/goal|match|football|soccer/i, "football stadium"],
+  [/temple|yonggungsa|busan/i, "temple by the sea"],
+  [/glacier|kayak|lagoon|alaska|hubbard/i, "glacier ice kayak"],
+  [/northern lights|aurora/i, "northern lights"],
+  [/iceland/i, "iceland landscape"],
+  [/festival|parade|first friday|arts district/i, "street festival parade"],
+  [/lock|rhine|canal/i, "river lock boat aerial"],
+  [/rave|concert|live in|musik|gigi|dj/i, "concert crowd lights"],
+  [/falls|waterfall/i, "powerful waterfall"],
+  [/misty|clouds|mountain|greek|hiked/i, "misty mountains hiking"],
+  [/moon/i, "moon night sky"],
+  [/kickboxing|fight|boxing/i, "kickboxing training"],
+  [/breathe|born|doctor|nightmare|hunger|whisper|watches|eren|glamour|film|sprite/i, "cinematic night portrait"],
+];
+const fallback = "aerial travel landscape";
+
+const catalog = JSON.parse(readFileSync(new URL("../src/catalog.json", import.meta.url)));
+const videos = [...new Map(catalog.map((v) => [v.id, v])).values()];
+
+// raw API results per query, cached 24 h (selection rules can change without re-querying)
+let raw = {};
+if (existsSync(cacheFile)) {
+  try {
+    const cached = JSON.parse(readFileSync(cacheFile, "utf8"));
+    if (cached.raw && Date.now() - cached.at < DAY) raw = cached.raw;
+  } catch {
+    /* unreadable cache: query again */
+  }
+}
+let queried = 0;
+
+const cache = new Map(); // query -> clips (one request per topic, well under 100 req / 60 s)
+async function search(query) {
+  if (cache.has(query)) return cache.get(query);
+  if (!raw[query]) {
+    const url = `https://pixabay.com/api/videos/?key=${key}&q=${encodeURIComponent(query)}&video_type=film&safesearch=true&per_page=30`;
+    const res = await fetch(url);
+    if (res.status === 429) throw new Error("Pixabay rate limit reached, try again in a minute.");
+    if (!res.ok) throw new Error(`${res.status} for "${query}"`);
+    raw[query] = (await res.json()).hits;
+    queried++;
+  }
+  const clips = raw[query]
+    .filter((v) => v.duration >= 5 && v.duration <= 40)
+    .map((v) => {
+      // "tiny" is ~640–960 px and well under a few MB: right for a hover preview;
+      // fall back to "small" when tiny is too narrow
+      const r = [v.videos.tiny, v.videos.small]
+        .filter((x) => x?.url && x.width >= 540 && x.width >= x.height)
+        .sort((a, b) => a.size - b.size)[0];
+      return (
+        r && {
+          source: "pixabay",
+          remoteId: v.id,
+          mp4: r.url,
+          // cover: the sharpest frame Pixabay offers for this clip (medium ≈ 1920 px), resized below
+          poster: v.videos.medium?.thumbnail || v.videos.large?.thumbnail || r.thumbnail,
+          width: r.width,
+          height: r.height,
+          bytes: r.size,
+          page: v.pageURL,
+          author: v.user,
+          authorUrl: `https://pixabay.com/users/${encodeURIComponent(v.user)}-${v.user_id}/`,
+        }
+      );
+    })
+    .filter(Boolean);
+  // hover previews must start fast: keep light clips (≤ 4.5 MB), lightest first among the relevant ones;
+  // if a topic has none that light, fall back to its lightest clips
+  const light = clips.filter((c) => c.bytes <= 4.5e6);
+  const pool = (light.length ? light : [...clips].sort((a, b) => a.bytes - b.bytes)).slice(0, 12);
+  cache.set(query, pool);
+  return pool;
+}
+
+
+if (store) mkdirSync(new URL("../public/previews/", import.meta.url), { recursive: true });
+const used = new Map(); // query -> next index, so siblings get different clips
+const out = {};
+for (const v of videos) {
+  const query = topics.find(([re]) => re.test(v.title))?.[1] ?? fallback;
+  const clips = await search(query);
+  if (!clips.length) continue;
+  const i = used.get(query) ?? 0;
+  used.set(query, i + 1);
+  const clip = { query, ...clips[i % clips.length] };
+  if (store) {
+    const file = new URL(`../public/previews/${v.id}.mp4`, import.meta.url);
+    const res = await fetch(clip.mp4);
+    if (!res.ok) throw new Error(`download ${res.status} for ${clip.mp4}`);
+    writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    clip.mp4 = `/previews/${v.id}.mp4`;
+  }
+  out[v.id] = clip;
+  console.log(`${v.id}  ${query.padEnd(28)}  ${clip.width}px  ${(clip.bytes / 1e6).toFixed(1)} MB  by ${clip.author}`);
+}
+// Cover images: each clip's poster frame, saved locally (Pixabay doesn't allow permanent hotlinking of
+// images). Named after the clip, so a frame is only downloaded again when the clip changes.
+const postersDir = new URL("../public/posters/", import.meta.url);
+mkdirSync(postersDir, { recursive: true });
+const hasCwebp = spawnSync("cwebp", ["-version"]).status === 0;
+const keep = new Set();
+for (const [id, clip] of Object.entries(out)) {
+  const base = `${id}-${clip.remoteId}-hd`;
+  const jpg = new URL(`${base}.jpg`, postersDir);
+  if (!existsSync(jpg)) {
+    const res = await fetch(clip.poster);
+    if (!res.ok) throw new Error(`poster ${res.status} for ${clip.poster}`);
+    writeFileSync(jpg, Buffer.from(await res.arrayBuffer()));
+  }
+  keep.add(`${base}.jpg`);
+  const cover = { jpg: `/posters/${base}.jpg`, width: 1280, height: 720 };
+  if (hasCwebp) {
+    for (const [suffix, w] of [["", 1280], ["-640", 640]]) {
+      const webp = new URL(`${base}${suffix}.webp`, postersDir);
+      if (!existsSync(webp)) {
+        const args = ["-quiet", "-q", "80", "-m", "6", ...(w ? ["-resize", String(w), "0"] : []), fileURLToPath(jpg), "-o", fileURLToPath(webp)];
+        if (spawnSync("cwebp", args).status !== 0) throw new Error(`cwebp failed for ${base}`);
+      }
+      keep.add(`${base}${suffix}.webp`);
+    }
+    cover.webp = `/posters/${base}.webp`;
+    cover.webp640 = `/posters/${base}-640.webp`;
+  }
+  clip.cover = cover;
+}
+for (const f of readdirSync(postersDir)) if (!keep.has(f)) rmSync(new URL(f, postersDir)); // frames of replaced clips
+
+writeFileSync(outFile, JSON.stringify(out, null, 2) + "\n");
+if (queried) {
+  mkdirSync(cacheDir, { recursive: true });
+  writeFileSync(cacheFile, JSON.stringify({ at: Date.now(), raw }));
+}
+const total = Object.values(out).reduce((n, c) => n + c.bytes, 0);
+console.log(`\nWrote ${Object.keys(out).length} previews (${(total / 1e6).toFixed(0)} MB total, ${queried} API calls, rest from 24 h cache)${store ? ", files in public/previews/" : ""}`);
