@@ -3988,8 +3988,22 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
 .vr-adj-text small { font-size: 12px; color: var(--vr-3); }
 .vr-adj-text strong { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* player ornament: tighter corners than a full capsule */
-.vr-orn-player { border-radius: 22px; }
+/* player ornament: tighter corners than a full capsule. Its glass is drawn on ::before, so the
+   details popover inside can blur the scene behind it with the same glass as every other ornament
+   (a backdrop blur nested inside another one only sees its parent). */
+.vr-orn-player { position: relative; isolation: isolate; border-radius: 22px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.vr-orn-player::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--vr-glass);
+  -webkit-backdrop-filter: var(--vr-glass-fx);
+  backdrop-filter: var(--vr-glass-fx);
+  box-shadow: var(--vr-glass-edge);
+  pointer-events: none;
+}
 /* details popover over the now-playing chip */
 .vr-now-pop {
   position: absolute;
@@ -4000,11 +4014,10 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
   gap: 10px;
   padding: 12px;
   border-radius: 22px;
-  /* sits inside the ornament's own glass (a nested backdrop blur samples only that), so it carries
-     a denser tint plus a heavy blur to stay readable over the video */
-  background: linear-gradient(180deg, rgba(58, 52, 48, 0.86), rgba(36, 33, 31, 0.9));
-  -webkit-backdrop-filter: blur(60px) saturate(1.6);
-  backdrop-filter: blur(60px) saturate(1.6);
+  /* same glass as the other ornaments */
+  background: var(--vr-glass);
+  -webkit-backdrop-filter: var(--vr-glass-fx);
+  backdrop-filter: var(--vr-glass-fx);
   box-shadow: var(--vr-glass-edge);
   white-space: nowrap;
   animation: search-rise 320ms var(--spring) both;
