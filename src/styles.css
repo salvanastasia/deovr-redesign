@@ -2606,11 +2606,13 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
 
 /* right column: segmented sections + "watch next" glass panel */
 .vr-side { display: grid; gap: 12px; justify-items: center; align-content: center; }
-.vr-seg-tabs { gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.vr-seg-tabs { position: relative; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.vr-seg-pill { position: absolute; left: 0; top: 6px; height: 40px; border-radius: 20px; background: rgba(255, 255, 255, 0.18); pointer-events: none; transition: transform 520ms var(--spring), width 520ms var(--spring), opacity 200ms ease; }
 .vr-seg-tabs::-webkit-scrollbar { display: none; }
-.vr-seg-tab { height: 40px; padding: 0 16px; flex: none; border-radius: 20px; font-size: 14px; font-weight: 600; color: var(--vr-2); white-space: nowrap; transition: background-color 200ms ease, color 200ms ease; }
-.vr-seg-tab:hover, .vr-seg-tab:focus-visible { color: var(--vr-1, #fff); background: rgba(255, 255, 255, 0.08); }
-.vr-seg-tab.is-on { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.vr-seg-tab { position: relative; z-index: 1; height: 40px; padding: 0 16px; flex: none; border-radius: 20px; font-size: 14px; font-weight: 600; color: var(--vr-2); white-space: nowrap; transition: background-color 200ms ease, color 200ms ease; }
+.vr-seg-tab:hover, .vr-seg-tab:focus-visible { color: var(--vr-1, #fff); }
+.vr-seg-tab:not(.is-on):hover { background: rgba(255, 255, 255, 0.06); }
+.vr-seg-tab.is-on { color: #fff; transition: color 300ms ease 120ms; }
 .vr-shelf {
   width: 100%;
   border-radius: 34px;
@@ -2648,13 +2650,6 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
 .vr-win-card-title { font-size: 14.5px; font-weight: 600; line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .vr-win-card-meta { font-size: 12px; line-height: 1.35; color: var(--vr-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* window bar: close dot + grab handle */
-.vr-win-bar { display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity 400ms ease; }
-.vr-cinema.is-open .vr-win-bar { opacity: 1; transition-delay: 800ms; }
-.vr-win-dot { position: relative; width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); transition: background-color 200ms ease, transform 300ms var(--spring); }
-.vr-win-dot::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
-.vr-win-dot:hover, .vr-win-dot:focus-visible { background: #fff; transform: scale(1.3); }
-.vr-win-handle { width: 96px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.55); }
 
 @media (max-width: 900px) {
   .vr-tabs { top: auto; bottom: auto; left: 50%; top: 92px; translate: -50% 0; flex-direction: row; }
@@ -2685,7 +2680,7 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
 }
 @media (prefers-reduced-motion: reduce) {
   .vr-reel, .vr-top, .vr-tabs, .vr-bottom, .vr-env-glow, .vr-info-text, .vr-cam-pulse, .vr-win-card, .vr-win > img, .vr-win-clip, .vr-orn-title, .vr-now { animation: none !important; }
-  .vr-room img, .vr-room::after, .vr-win, .vr-shelf, .vr-orn, .vr-win-bar, .vr-reel { transition: none !important; }
+  .vr-room img, .vr-room::after, .vr-win, .vr-shelf, .vr-orn, .vr-reel { transition: none !important; }
   .vr-tab, .vr-tab-label, .vr-btn, .vr-hud, .vr-hud-dots i, .vr-win-wrap { transition: none; }
 }
 
@@ -3957,4 +3952,7 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
 }
 @media (max-width: 900px) {
   .vr-amb { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vr-seg-pill { transition: none; }
 }

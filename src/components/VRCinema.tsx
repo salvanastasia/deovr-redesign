@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { getChannel, type Program } from "../data";
 import { posterLarge } from "../media";
 import { previewFor } from "../previews";
@@ -113,6 +113,19 @@ export function VRCinema({
 }) {
   const current = items[index];
   const listRef = useRef<HTMLDivElement>(null);
+  // sliding pill under the active section tab
+  const segRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState({ x: 0, w: 0 });
+  useLayoutEffect(() => {
+    const seg = segRef.current;
+    const btn = seg?.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
+    if (!seg || !btn) return;
+    const measure = () => setPill({ x: btn.offsetLeft, w: btn.offsetWidth });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(seg);
+    return () => ro.disconnect();
+  }, [tab]);
   const [muted, setMuted] = useState(true);
   const [volume, setVolume] = useState(0.7);
   // crossfade: the previous picture stays underneath while the new one fades in
@@ -251,18 +264,15 @@ export function VRCinema({
               />
             </span>
           </div>
-
-          <div className="vr-win-bar">
-            <button type="button" className="vr-win-dot" aria-label="Close cinematic view" onClick={onClose} />
-            <span className="vr-win-handle" aria-hidden="true" />
-          </div>
         </div>
 
         <aside className="vr-side" aria-label={`${title} videos`}>
           {/* sections as a segmented ornament */}
-          <div className="vr-orn vr-seg-tabs" role="tablist" aria-label="Sections">
+          <div className="vr-orn vr-seg-tabs" role="tablist" aria-label="Sections" ref={segRef}>
+            {/* the active pill slides between tabs instead of jumping */}
+            <span className="vr-seg-pill" aria-hidden="true" style={{ transform: `translateX(${pill.x}px)`, width: pill.w, opacity: pill.w ? 1 : 0 }} />
             {tabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={t.id === tab ? "vr-seg-tab is-on" : "vr-seg-tab"} onClick={() => onTab(t.id)}>
+              <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} data-tab={t.id} className={t.id === tab ? "vr-seg-tab is-on" : "vr-seg-tab"} onClick={() => onTab(t.id)}>
                 {t.label}
               </button>
             ))}
