@@ -79,7 +79,8 @@ export function Preloader({ onDone }: { onDone: () => void }) {
         // beat 2: fly the "o" onto the navbar's "o" trigger
         const mark = markRef.current;
         const from = mark?.querySelector(".logo-live-base .is-o")?.getBoundingClientRect();
-        const to = document.querySelector(".dock-trigger path")?.getBoundingClientRect();
+        // the full bar's "o" (the compact bar has its own, hidden one earlier in the DOM)
+        const to = document.querySelector(".dock-bar .dock-trigger path")?.getBoundingClientRect();
         if (mark && from && to && from.width > 0 && to.width > 0) {
           const origin = mark.getBoundingClientRect();
           const k = to.width / from.width;
