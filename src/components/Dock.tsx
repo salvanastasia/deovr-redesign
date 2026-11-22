@@ -12,6 +12,7 @@ import { categories, getChannel, hrefFor, searchPrograms, watchState } from "../
 import { RollingWord } from "./SearchOverlay";
 import { glyphO, Logo } from "./Logo";
 import { Poster } from "./Media";
+import { dictate, dictationSupported } from "../dictation";
 import { readSession, writeSession } from "../session";
 import { AccountButton, UploadPanel } from "./Account";
 
@@ -105,6 +106,15 @@ function PanelLink({ item, index, onNavigate }: { item: DockItem; index: number;
   );
 }
 
+function MicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+    </svg>
+  );
+}
+
 const COMPACT_W = 380; // width of the compact (search) navbar
 
 export function Dock({
@@ -137,6 +147,25 @@ export function Dock({
   const [signedIn, setSignedIn] = useState(readSession);
   const [uploading, setUploading] = useState(false);
   const closeUpload = () => setUploading(false);
+
+  // voice dictation into search (compact bar mic, and the mic inside the open field)
+  const [canDictate] = useState(dictationSupported);
+  const [listening, setListening] = useState(false);
+  const stopDictation = useRef<() => void>(() => {});
+  const toggleDictation = () => {
+    if (listening) return stopDictation.current();
+    if (!searching) onSearch();
+    onQuery?.("");
+    setListening(true);
+    stopDictation.current = dictate(
+      (text) => onQuery?.(text),
+      () => setListening(false),
+    );
+  };
+  useEffect(() => () => stopDictation.current(), []);
+  useEffect(() => {
+    if (!searching) stopDictation.current();
+  }, [searching]);
 
   // hover to open the menu (mouse only): short intent delay to open, grace period to close
   const hoverOpen = useRef(0);
@@ -325,6 +354,11 @@ export function Dock({
             <span>Search videos and channels</span>
             <kbd>/</kbd>
           </button>
+          {canDictate ? (
+            <button type="button" className="dock-mic" aria-label="Search by voice" onClick={toggleDictation}>
+              <MicIcon />
+            </button>
+          ) : null}
         </div>
 
         <div ref={barRef} className="dock-bar" inert={searching || compactOn}>
@@ -451,6 +485,17 @@ export function Dock({
               </span>
             )}
           </div>
+          {canDictate ? (
+            <button
+              type="button"
+              className={listening ? "dock-mic is-listening" : "dock-mic"}
+              aria-label={listening ? "Stop listening" : "Search by voice"}
+              aria-pressed={listening}
+              onClick={toggleDictation}
+            >
+              <MicIcon />
+            </button>
+          ) : null}
           <button type="button" className="dock-search-esc" onClick={onSearchClose} aria-label="Close search">
             <kbd>Esc</kbd>
           </button>
