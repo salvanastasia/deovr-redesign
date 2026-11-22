@@ -38,10 +38,10 @@ function fromHsl([h, s, l]: [number, number, number]): Rgb {
   return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((v) => Math.round(v * 255)) as Rgb;
 }
 
-/** richer and darker: reads as coloured light behind white text */
+/** richer and much darker: a deep coloured glow behind white text */
 function grade(c: Rgb): Rgb {
   const [h, s, l] = toHsl(c);
-  return fromHsl([h, Math.min(1, s * 1.5 + 0.08), Math.min(0.42, Math.max(0.14, l * 0.75))]);
+  return fromHsl([h, Math.min(1, s * 1.4 + 0.06), Math.min(0.26, Math.max(0.08, l * 0.5))]);
 }
 
 export function paletteOf(src: string): Promise<Rgb[]> {

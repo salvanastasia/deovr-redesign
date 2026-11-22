@@ -1,7 +1,7 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { getChannel, hrefFor, programs, watchState, type Program } from "../data";
-import { formatLabel } from "../format";
+import { formatLabel, formatTime } from "../format";
 import { posterLarge } from "../media";
 import { paletteOf, rgb, type Rgb } from "../palette";
 import { previewFor, previewsAllowed } from "../previews";
@@ -33,6 +33,9 @@ export function HomeHero({ items }: { items: Program[] }) {
   // push transition: the previous video leaves while the new one enters from the travel direction
   const [leaving, setLeaving] = useState<{ index: number; dir: 1 | -1; key: number } | null>(null);
   const [dir, setDir] = useState<1 | -1>(1);
+  // the duration badge counts down while the preview plays (loops included), per video
+  const [played, setPlayed] = useState({ id: "", s: 0 });
+  const lastT = useRef(0);
   // the preview clip starts only once the card has landed: decoding a video mid-flight stutters
   const [settled, setSettled] = useState(true);
   // up front, at idle time: decode every featured poster and pick its colours, so a change never
@@ -122,6 +125,7 @@ export function HomeHero({ items }: { items: Program[] }) {
             style={{ "--g1": rgb(g.p[0]), "--g2": rgb(g.p[1]), "--g3": rgb(g.p[2]) } as CSSProperties}
           />
         ))}
+        <span className="hero-t-dots" />
       </div>
 
       <div className="hero-t-head" key={`h-${current.id}`}>
@@ -167,9 +171,37 @@ export function HomeHero({ items }: { items: Program[] }) {
         >
           <img src={posterLarge(current.id)} alt="" />
           {preview && settled ? (
-            <video className="hero-t-clip" src={preview.mp4} muted playsInline loop autoPlay preload="auto" aria-hidden="true" />
+            <video
+              className="hero-t-clip"
+              src={preview.mp4}
+              muted
+              playsInline
+              loop
+              autoPlay
+              preload="auto"
+              aria-hidden="true"
+              // muted autoplay, started explicitly: some browsers ignore autoPlay set by React
+              ref={(v) => {
+                if (!v || !v.paused) return;
+                v.muted = true;
+                void v.play().catch(() => {});
+              }}
+              onCanPlay={(e) => {
+                const v = e.currentTarget;
+                if (v.paused) void v.play().catch(() => {});
+              }}
+              onPlaying={(e) => (lastT.current = e.currentTarget.currentTime)}
+              onTimeUpdate={(e) => {
+                const t = e.currentTarget.currentTime;
+                const d = t >= lastT.current ? t - lastT.current : t; // after a loop restart
+                lastT.current = t;
+                if (d > 0 && d < 2) setPlayed((p) => ({ id: current.id, s: (p.id === current.id ? p.s : 0) + d }));
+              }}
+            />
           ) : null}
-          <span className="hero-x-dur hero-t-dur">{current.durationLabel}</span>
+          <span className="hero-x-dur hero-t-dur" aria-label={`Duration ${current.durationLabel}`}>
+            {played.id === current.id && played.s >= 1 ? formatTime(current.durationSec - played.s) : current.durationLabel}
+          </span>
         </Link>
       </div>
 
