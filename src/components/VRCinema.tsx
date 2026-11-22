@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { getChannel, type Program } from "../data";
+import { Link } from "react-router-dom";
+import { getChannel, hrefFor, type Program } from "../data";
+import { addToPlaylist, likedIds, playlistIds, toggleLiked } from "../library";
 import { posterLarge } from "../media";
 import { previewFor } from "../previews";
 import { Avatar, Poster } from "./Media";
@@ -25,6 +27,27 @@ function Glyph({ children, size = 20 }: { children: ReactNode; size?: number }) 
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {children}
     </svg>
+  );
+}
+
+/** a single line that, when it doesn't fit, drifts slowly to its end and back */
+function Marquee({ text }: { text: string }) {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const inner = box?.firstElementChild as HTMLElement | null;
+    if (!box || !inner) return;
+    const measure = () => setShift(Math.max(0, inner.scrollWidth - box.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [text]);
+  return (
+    <span ref={boxRef} className={shift ? "vr-marquee is-moving" : "vr-marquee"} title={text}>
+      <strong style={shift ? ({ "--shift": `${-shift}px`, "--dur": `${Math.max(8, 4 + shift / 18)}s` } as CSSProperties) : undefined}>{text}</strong>
+    </span>
   );
 }
 
@@ -126,6 +149,9 @@ export function VRCinema({
     ro.observe(seg);
     return () => ro.disconnect();
   }, [tab]);
+  const [nowOpen, setNowOpen] = useState(false);
+  const [liked, setLiked] = useState<string[]>(likedIds);
+  const [saved, setSaved] = useState<string[]>(playlistIds);
   const clipRef = useRef<HTMLVideoElement | null>(null);
   const seek = (d: number) => {
     const v = clipRef.current;
@@ -217,6 +243,12 @@ export function VRCinema({
               />
             ) : null}
           </button>
+          {/* Get Premium, pinned to the window's top-left corner */}
+          <Link className="vr-win-premium" to="/join" aria-label="Get Premium" title="Get Premium">
+            <Glyph size={20}>
+              <path d="M6 4h12l3 5-9 11L3 9z M3 9h18 M9 4l3 16 3-16" />
+            </Glyph>
+          </Link>
 
           {/* player ornament across the window's bottom edge */}
           <div className="vr-orn vr-orn-player">
@@ -239,16 +271,64 @@ export function VRCinema({
               <span>10</span>
             </button>
             {current ? (
-              <span className="vr-now" key={current.id} aria-live="polite">
-                <span className="vr-now-thumb">
-                  <Poster program={current} sizes="64px" />
-                </span>
-                <span className="vr-now-text">
-                  <strong>{current.title}</strong>
-                  <small>
-                    {channel?.name} · {current.durationLabel}
-                  </small>
-                </span>
+              <span className="vr-now-wrap">
+                <button type="button" className={nowOpen ? "vr-now is-open" : "vr-now"} key={current.id} aria-expanded={nowOpen} aria-label={`Details: ${current.title}`} onClick={() => setNowOpen((o) => !o)}>
+                  <span className="vr-now-thumb">
+                    <Poster program={current} sizes="64px" />
+                  </span>
+                  <span className="vr-now-text">
+                    {/* long titles drift slowly left and right so they can be read in full */}
+                    <Marquee text={current.title} />
+                    <small>
+                      {channel?.name} · {current.durationLabel}
+                    </small>
+                  </span>
+                </button>
+                {nowOpen ? (
+                  <span className="vr-now-pop" role="dialog" aria-label="Video details">
+                    <span className="vr-now-pop-meta">
+                      {current.viewsLabel} views · {current.when} · {current.format.projection}
+                      {current.format.stereo ? " · 3D" : ""}
+                      {current.format.resolution ? ` · ${current.format.resolution}` : ""}
+                    </span>
+                    <span className="vr-now-pop-actions">
+                      <button
+                        type="button"
+                        className={liked.includes(current.id) ? "vr-pill is-on" : "vr-pill"}
+                        aria-pressed={liked.includes(current.id)}
+                        onClick={() => {
+                          toggleLiked(current.id);
+                          setLiked(likedIds());
+                        }}
+                      >
+                        <Glyph size={18}>
+                          <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={liked.includes(current.id) ? "currentColor" : "none"} />
+                        </Glyph>
+                        {current.likesLabel}
+                      </button>
+                      <Link className="vr-pill" to={hrefFor(current)} aria-label="Comments">
+                        <Glyph size={18}>
+                          <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+                        </Glyph>
+                        {current.commentsLabel ?? "0"}
+                      </Link>
+                      <button
+                        type="button"
+                        className={saved.includes(current.id) ? "vr-pill is-round is-on" : "vr-pill is-round"}
+                        aria-pressed={saved.includes(current.id)}
+                        aria-label={saved.includes(current.id) ? "In Watch later" : "Add to Watch later"}
+                        onClick={() => {
+                          addToPlaylist(current.id);
+                          setSaved(playlistIds());
+                        }}
+                      >
+                        <Glyph size={20}>
+                          <path d="M4 7h11M4 12h11M4 17h7M18 13v8M14 17h8" />
+                        </Glyph>
+                      </button>
+                    </span>
+                  </span>
+                ) : null}
               </span>
             ) : null}
             {/* volume for the preview playing in the window (starts muted) */}
