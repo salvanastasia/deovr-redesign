@@ -2885,7 +2885,9 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
 }
 .hero-x .pvr-btn.hero-x-vr:hover, .hero-x .pvr-btn.hero-x-vr:focus-visible { background: rgba(255, 255, 255, 0.22); }
 .hero-x .pvr-btn.hero-x-vr:active { transform: scale(0.97); }
-.hero-x .pvr-sheet { left: 0; right: auto; }
+/* in the hero the sheet opens upward, centred on the button: below it, the feed rising over the
+   hero would cover it (no `translate` here: the production minifier can drop it, see .dock-compact) */
+.hero-x .pvr-sheet { top: auto; bottom: calc(100% + 8px); left: 50%; right: auto; margin-left: -140px; transform-origin: 50% 100%; }
 
 /* rail of 16:9 cards running off the right edge */
 .hero-x-side { min-width: 0; }
