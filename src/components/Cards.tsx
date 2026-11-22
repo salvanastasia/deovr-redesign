@@ -80,7 +80,7 @@ export function ProgramCard({
               playsInline
               loop
               autoPlay
-              preload="auto"
+              preload="metadata"
               aria-hidden="true"
               onPlaying={() => setPlaying(true)}
               onError={stopPreview}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { getChannel, hrefFor, programs, watchState, type Program } from "../data";
 import { formatLabel, formatTime } from "../format";
-import { posterLarge } from "../media";
+import { posterLarge, posterMedium, warmImage } from "../media";
 import { paletteOf, rgb, type Rgb } from "../palette";
 import { previewFor, previewsAllowed } from "../previews";
 import { Avatar } from "./Media";
@@ -49,16 +49,32 @@ export function HomeHero({ items }: { items: Program[] }) {
     const next = () => {
       const p = items[i++];
       if (!p) return;
-      const img = new Image();
-      img.src = posterLarge(p.id);
-      void img
-        .decode?.()
-        .catch(() => {})
+      void warmImage(posterLarge(p.id))
         .then(() => paletteOf(posterLarge(p.id)))
         .then(() => idle(next));
     };
     idle(next);
   }, [items]);
+  // once the feed has fully covered the hero, stop decoding its preview clip; resume when back
+  const heroRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const feed = heroRef.current?.closest(".feed");
+    if (!feed) return;
+    const sync = () => {
+      const covered = feed.classList.contains("is-risen") || document.hidden;
+      heroRef.current?.querySelectorAll("video").forEach((v) => {
+        if (covered) v.pause();
+        else if (v.paused) void v.play().catch(() => {});
+      });
+    };
+    const mo = new MutationObserver(sync);
+    mo.observe(feed, { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      mo.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
   // ambient layers: each palette paints once; the new layer fades in over the old (opacity only)
   const [glows, setGlows] = useState<{ key: string; p: Rgb[] }[]>([]);
   const [clips] = useState(previewsAllowed);
@@ -113,6 +129,7 @@ export function HomeHero({ items }: { items: Program[] }) {
 
   return (
     <section
+      ref={heroRef}
       className={paused ? "hero-x hero-t is-held" : "hero-x hero-t"}
       aria-roledescription="carousel"
       aria-label="Featured videos"
@@ -140,7 +157,7 @@ export function HomeHero({ items }: { items: Program[] }) {
             {walls.map(([side, list]) =>
               list.map((p, i) => (
                 <span key={`${side}-${p.id}`} className={`hero-t-card is-${side}`} style={{ "--i": i, "--n": list.length } as CSSProperties}>
-                  <img src={posterLarge(p.id)} alt="" loading="lazy" decoding="async" />
+                  <img src={posterMedium(p.id)} alt="" loading="lazy" decoding="async" />
                 </span>
               )),
             )}

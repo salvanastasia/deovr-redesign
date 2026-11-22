@@ -29,3 +29,30 @@ export function posterLarge(id: string) {
   if (cover) return cover.webp ?? cover.jpg;
   return `/thumbs/${id}.webp`;
 }
+
+/** ~640 px poster: enough for cards and the hero corridor, a fraction of the decode cost. */
+export function posterMedium(id: string) {
+  if (remote) return remote.replace("{id}", id).replace("{w}", "840");
+  const cover = previewFor(id)?.cover;
+  if (cover) return cover.webp640 ?? cover.webp ?? cover.jpg;
+  return `/thumbs/${id}.webp`;
+}
+
+/*
+ * In-memory cache of decoded images. Keeping a decoded Image alive means the browser can reuse
+ * its bitmap when the same poster shows up again (hero changes, tunnel, menus) instead of
+ * decoding it mid-animation.
+ */
+const decoded = new Map<string, Promise<HTMLImageElement>>();
+export function warmImage(src: string): Promise<HTMLImageElement> {
+  const hit = decoded.get(src);
+  if (hit) return hit;
+  const img = new Image();
+  img.decoding = "async";
+  img.src = src;
+  const ready = (img.decode ? img.decode() : Promise.resolve())
+    .catch(() => undefined)
+    .then(() => img);
+  decoded.set(src, ready);
+  return ready;
+}

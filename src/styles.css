@@ -3716,3 +3716,9 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
   .mood-panel, .mood-results li, .mood-reason.is-thinking, .mood-blobs i { animation: none; }
 }
 
+/* ---------- performance ---------- */
+/* rows below the fold skip layout and paint until they come near the viewport */
+/* (on the cards, not the whole row: containment on the row would trap its sticky title below the top bar) */
+.rail > .cards, .creators-row { content-visibility: auto; contain-intrinsic-size: auto 300px; }
+/* once the hero is covered, its corridor stops animating */
+.feed.is-risen .hero-t-card { animation-play-state: paused; }
