@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { SearchOverlay } from "../components/SearchOverlay";
 import { VRCinema } from "../components/VRCinema";
 import { VRHud } from "../components/VRHud";
+import { VRPlayer } from "../components/VRPlayer";
 import { VRReel } from "../components/VRReel";
-import { ageDays, getChannel, hrefFor, opticsLabel, programs, videosIn, watchState, type Program } from "../data";
+import { ageDays, hrefFor, programs, videosIn, watchState, type Program } from "../data";
 import { startHandTracker } from "../handTracker";
 import { useHeadsetSupport, useTitle } from "../hooks";
 
@@ -294,7 +295,6 @@ export function VRPage() {
     }
   };
 
-  const channel = current ? getChannel(current.channel)?.name : "";
 
   return (
     <div ref={rootRef} className={view === "cinema" ? "vr is-cinema" : "vr"} style={{ "--ambience": ambience, "--depth": depth } as CSSProperties}>
@@ -339,9 +339,6 @@ export function VRPage() {
         <span className="vr-ornament vr-brand">
           <Logo className="vr-logo" />
         </span>
-        <Link to="/" className="vr-ornament vr-btn vr-exit">
-          Exit VR mode
-        </Link>
       </header>
 
       <nav className="vr-tabs vr-ornament" aria-label="Sections">
@@ -375,119 +372,47 @@ export function VRPage() {
       ) : null}
 
       <div className="vr-bottom" ref={bottomRef}>
-        <section className="vr-ornament vr-info" aria-roledescription="carousel" aria-label="Videos">
-          {current ? (
-            <>
-              <div className="vr-info-text" key={current.id} aria-live="polite">
-                <span className="vr-info-kicker">
-                  {opticsLabel(current.optics)} · {String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
-                </span>
-                <strong>{current.title}</strong>
-                <span className="vr-info-meta">
-                  {channel} · {current.viewsLabel} views · {current.durationLabel}
-                </span>
-              </div>
-              <div className="vr-info-actions">
-                <button type="button" className="vr-btn is-round" aria-label="Previous video" disabled={index === 0} onClick={() => go(index - 1)}>
-                  <Icon>
-                    <path d="m14.5 6-6 6 6 6" />
-                  </Icon>
-                </button>
-                <button type="button" className="vr-btn is-primary" onClick={() => open(current)}>
-                  <Icon>
-                    <path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none" />
-                  </Icon>
-                  {headset === "ready" ? "Watch in headset" : "Play"}
-                </button>
-                <button
-                  type="button"
-                  className="vr-btn is-round"
-                  aria-label="Next video"
-                  disabled={index >= items.length - 1}
-                  onClick={() => go(index + 1)}
-                >
-                  <Icon>
-                    <path d="m9.5 6 6 6-6 6" />
-                  </Icon>
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="vr-info-empty">No {optics === "all" ? "" : `${optics}° `}videos in this view yet.</p>
-          )}
-        </section>
-
-        <div className="vr-ornament vr-toolbar" role="toolbar" aria-label="Controls">
-          <button type="button" className="vr-btn is-round" aria-label="Cinematic view" title="Cinematic view" onClick={toggleView}>
-            <Icon>
-              <rect x="3.5" y="5" width="17" height="11" rx="2.5" />
-              <path d="M8 20h8M12 16v4" />
-            </Icon>
-          </button>
-          <button type="button" className="vr-btn is-round" aria-label="Search" onClick={() => setSearch(true)}>
-            <Icon>
-              <circle cx="11" cy="11" r="6" />
-              <path d="m20 20-4.2-4.2" />
-            </Icon>
-          </button>
-          <div className="vr-seg" role="group" aria-label="Projection">
-            {(["all", "180", "360"] as const).map((o) => (
-              <button
-                key={o}
-                type="button"
-                className={optics === o ? "vr-seg-item is-on" : "vr-seg-item"}
-                aria-pressed={optics === o}
-                onClick={() => {
-                  setOptics(o);
-                  setIndex(0);
-                }}
-              >
-                {o === "all" ? "All" : `${o}°`}
-              </button>
-            ))}
-          </div>
-          <label className="vr-dim">
-            <Icon>
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 3v2M12 19v2M3 12h2M19 12h2" />
-            </Icon>
-            <span className="vr-dim-label">Ambience</span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={ambience}
-              onChange={(event) => setAmbience(Number(event.target.value))}
-              aria-label="Ambience brightness"
-            />
-          </label>
-          <button
-            type="button"
-            className={hand === "on" ? "vr-btn vr-hand is-on" : "vr-btn vr-hand"}
-            aria-pressed={hand === "on"}
-            onClick={() => void toggleHand()}
-            title="Uses your camera on this device to read your hand. Nothing is recorded or sent."
-          >
-            {hand === "on" ? (
-              <span className="vr-cam" style={{ "--level": Math.min(1, level * 6) } as CSSProperties}>
-                <video ref={camRef} muted playsInline aria-hidden="true" />
-                {pulse ? (
-                  <span key={pulse.n} className="vr-cam-pulse" aria-hidden="true">
-                    {pulse.dir > 0 ? "→" : "←"}
-                  </span>
-                ) : null}
+        <VRPlayer
+          items={items}
+          index={Math.min(index, Math.max(0, items.length - 1))}
+          onIndex={go}
+          onOpen={open}
+          playLabel={headset === "ready" ? "Watch in headset" : "Play"}
+          ambience={ambience}
+          onAmbience={setAmbience}
+          optics={optics}
+          onOptics={(o) => {
+            setOptics(o);
+            setIndex(0);
+          }}
+          onSearch={() => setSearch(true)}
+          onToggleView={toggleView}
+          handControl={
+      <button
+        type="button"
+        className={hand === "on" ? "vrp-icon vrp-hand is-on" : "vrp-icon vrp-hand"}
+        aria-label={hand === "on" ? "Hand control on" : "Hand control"}
+        aria-pressed={hand === "on"}
+        onClick={() => void toggleHand()}
+        title="Uses your camera on this device to read your hand. Nothing is recorded or sent."
+      >
+        {hand === "on" ? (
+          <span className="vr-cam" style={{ "--level": Math.min(1, level * 6) } as CSSProperties}>
+            <video ref={camRef} muted playsInline aria-hidden="true" />
+            {pulse ? (
+              <span key={pulse.n} className="vr-cam-pulse" aria-hidden="true">
+                {pulse.dir > 0 ? "→" : "←"}
               </span>
-            ) : (
-              <Icon>
-                <path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-6a1.5 1.5 0 0 1 3 0V12M14 12V7.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4-2l-2.6-3.4a1.5 1.5 0 0 1 2.3-2L8 14" />
-              </Icon>
-            )}
-            <span>
-              {hand === "on" ? "Wave to browse" : hand === "asking" ? "Allow camera…" : hand === "denied" ? "Camera blocked" : "Hand control"}
-            </span>
-          </button>
-        </div>
+            ) : null}
+          </span>
+        ) : (
+          <Icon>
+            <path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-6a1.5 1.5 0 0 1 3 0V12M14 12V7.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4-2l-2.6-3.4a1.5 1.5 0 0 1 2.3-2L8 14" />
+          </Icon>
+        )}
+      </button>
+          }
+        />
       </div>
 
       {search ? <SearchOverlay query={query} onQuery={setQuery} onClose={() => setSearch(false)} /> : null}
