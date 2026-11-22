@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { getChannel, type Program } from "../data";
 import { posterLarge } from "../media";
-import { Poster } from "./Media";
+import { previewFor } from "../previews";
+import { Avatar, Poster } from "./Media";
 
 /*
- * Cinematic view: a room panorama with one glass window anchored in it (visionOS style).
- * Kept deliberately quiet: one top bar (back · section pop-up menu · search), the selected video as the window's backdrop with a single line
- * of actions, and a shelf of cards with titles and details underneath. Window bar below.
- * HIG: one window, glass, world-anchored; ornaments for navigation; ≥ 60px hit targets;
- * flat white text with three vibrancy levels; smooth, reversible transitions.
+ * Cinematic view, laid out like a visionOS media app in a room panorama:
+ *  - the main window shows the selected video, clean (its preview plays when there is one);
+ *  - an ornament above it (back · what's selected · search);
+ *  - a player ornament across its bottom edge (previous · play · next · now-playing chip);
+ *  - on the right, the section tabs as a segmented ornament over a glass "watch next" panel.
+ * HIG: glass, world-anchored, ornaments for controls, ≥ 60px targets on the main actions,
+ * flat white text at three vibrancy levels, smooth reversible transitions.
  */
 
 export interface CinemaTab {
@@ -51,49 +54,28 @@ export function VRCinema({
   playLabel: string;
 }) {
   const current = items[index];
+  const listRef = useRef<HTMLDivElement>(null);
+  // crossfade: the previous picture stays underneath while the new one fades in
   const [layers, setLayers] = useState<{ id: string; src: string }[]>(() => (current ? [{ id: current.id, src: posterLarge(current.id) }] : []));
-  const rowRef = useRef<HTMLDivElement>(null);
-  const popRef = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState(false);
+  const [shown, setShown] = useState(current?.id);
+  if (current && current.id !== shown) {
+    setShown(current.id);
+    setLayers((list) => [...list.slice(-1), { id: current.id, src: posterLarge(current.id) }]);
+  }
 
-  // pop-up menu closes on outside tap, Esc, or when the view closes
+  // the list follows the selection (hand swipe, arrows, clicks), scrolling only itself
   useEffect(() => {
-    if (!menu) return;
-    const onDown = (event: PointerEvent) => {
-      if (!popRef.current?.contains(event.target as Node)) setMenu(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        setMenu(false);
-      }
-    };
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey, true);
-    return () => {
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey, true);
-    };
-  }, [menu]);
-  useEffect(() => {
-    if (!open) setMenu(false);
-  }, [open]);
-
-  // crossfade: the previous backdrop stays underneath while the new one fades in
-  useEffect(() => {
-    if (!current) return;
-    setLayers((list) => (list[list.length - 1]?.id === current.id ? list : [...list.slice(-1), { id: current.id, src: posterLarge(current.id) }]));
-  }, [current]);
-
-  // the shelf follows the selection (hand swipe, arrows, clicks), scrolling only itself
-  useEffect(() => {
-    const row = rowRef.current;
-    const card = row?.children[index] as HTMLElement | undefined;
-    if (!row || !card) return;
-    row.scrollTo({ left: card.offsetLeft - row.clientWidth / 2 + card.clientWidth / 2, behavior: open ? "smooth" : "auto" });
+    const list = listRef.current;
+    const card = list?.children[index] as HTMLElement | undefined;
+    if (!list || !card) return;
+    list.scrollTo({ top: card.offsetTop - list.clientHeight / 2 + card.clientHeight / 2, behavior: open ? "smooth" : "auto" });
   }, [index, open]);
 
+  const n = items.length;
+  const go = (d: number) => n && onIndex((index + d + n) % n);
   const title = tabs.find((t) => t.id === tab)?.label ?? "Home";
+  const clip = open && current ? previewFor(current.id) : undefined;
+  const channel = current ? getChannel(current.channel) : undefined;
 
   return (
     <section className={open ? "vr-cinema is-open" : "vr-cinema"} aria-label="Cinematic view" aria-hidden={!open} inert={!open}>
@@ -103,124 +85,118 @@ export function VRCinema({
       </picture>
 
       <div className="vr-win-wrap">
-        <div className="vr-win">
-          <div className="vr-win-hero" aria-hidden="true">
-            {layers.map((layer) => (
-              <img key={layer.id} src={layer.src} alt="" />
-            ))}
-          </div>
-
-          <header className="vr-win-top">
-            <button type="button" className="vr-win-icon" aria-label="Back to reel" onClick={onClose}>
+        <div className="vr-stage">
+          {/* ornament above the window */}
+          <header className="vr-orn vr-orn-top">
+            <button type="button" className="vr-orn-btn" aria-label="Back to reel" onClick={onClose}>
               <Glyph>
                 <path d="m14.5 6-6 6 6 6" />
               </Glyph>
             </button>
-            <div className="vr-pop" ref={popRef}>
-              <button
-                type="button"
-                className={menu ? "vr-pop-btn is-open" : "vr-pop-btn"}
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu((m) => !m)}
-              >
-                {title}
-                <Glyph size={18}>
-                  <path d="m7 10 5 5 5-5" />
-                </Glyph>
-              </button>
-              <div className={menu ? "vr-pop-menu is-open" : "vr-pop-menu"} role="menu" aria-label="Sections" inert={!menu}>
-                {tabs.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={t.id === tab}
-                    className={t.id === tab ? "vr-pop-item is-on" : "vr-pop-item"}
-                    onClick={() => {
-                      onTab(t.id);
-                      setMenu(false);
-                    }}
-                  >
-                    <span className="vr-pop-check" aria-hidden="true">
-                      {t.id === tab ? (
-                        <Glyph size={18}>
-                          <path d="m5 12.5 4.5 4.5L19 7.5" />
-                        </Glyph>
-                      ) : null}
-                    </span>
-                    <span>{t.label}</span>
-                    <span className="vr-pop-icon">
-                      <Glyph size={20}>{t.icon}</Glyph>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <button type="button" className="vr-win-search" onClick={onSearch}>
-              <Glyph size={18}>
+            <span className="vr-orn-title" key={current?.id}>
+              {current ? (
+                <>
+                  <span className="vr-orn-avatar">
+                    <Avatar slug={current.channel} name={channel?.name ?? current.channel} />
+                  </span>
+                  {channel?.name} · {current.optics}°
+                </>
+              ) : (
+                "No videos in this view yet"
+              )}
+            </span>
+            <button type="button" className="vr-orn-btn" aria-label="Search" onClick={onSearch}>
+              <Glyph size={19}>
                 <circle cx="11" cy="11" r="6" />
                 <path d="m20 20-4.2-4.2" />
               </Glyph>
-              Search
             </button>
           </header>
 
-          {current ? (
-            <div className="vr-win-copy" key={current.id} aria-live="polite">
-              <h1>{current.title}</h1>
-              <p className="vr-win-meta">
-                {getChannel(current.channel)?.name} · {current.durationLabel} · {current.optics}°
-              </p>
-              <button type="button" className="vr-btn is-primary vr-win-play" onClick={() => onOpen(current)}>
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                  <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
-                </svg>
-                {playLabel}
-              </button>
-            </div>
-          ) : (
-            <p className="vr-win-copy vr-win-meta">No videos in this view yet.</p>
-          )}
-
-          <div
-            ref={rowRef}
-            className="vr-win-row"
-            role="listbox"
-            aria-label={`${title} videos`}
-            onWheel={(event) => {
-              if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY;
-            }}
-          >
-            {items.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                role="option"
-                aria-selected={i === index}
-                className={i === index ? "vr-win-card is-on" : "vr-win-card"}
-                style={{ "--i": Math.min(i, 8) } as CSSProperties}
-                onClick={() => (i === index ? onOpen(p) : onIndex(i))}
-              >
-                <span className="vr-win-thumb">
-                  <Poster program={p} sizes="250px" />
-                  <span className="vr-win-dur">{p.durationLabel}</span>
-                </span>
-                <span className="vr-win-card-title">{p.title}</span>
-                <span className="vr-win-card-meta">
-                  {getChannel(p.channel)?.name}
-                  <br />
-                  {p.viewsLabel} views · {p.when}
-                </span>
-              </button>
+          {/* the window: the selected video, clean */}
+          <button type="button" className="vr-win" aria-label={current ? `${playLabel}: ${current.title}` : playLabel} onClick={() => current && onOpen(current)}>
+            {layers.map((layer) => (
+              <img key={layer.id} src={layer.src} alt="" />
             ))}
+            {clip ? <video key={current?.id} className="vr-win-clip" src={clip.mp4} muted loop autoPlay playsInline aria-hidden="true" /> : null}
+          </button>
+
+          {/* player ornament across the window's bottom edge */}
+          <div className="vr-orn vr-orn-player">
+            <button type="button" className="vr-orn-btn" aria-label="Previous video" onClick={() => go(-1)}>
+              <Glyph>
+                <path d="M11 7 6 12l5 5M18 7l-5 5 5 5" />
+              </Glyph>
+            </button>
+            <button type="button" className="vr-orn-play" aria-label={playLabel} onClick={() => current && onOpen(current)}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
+              </svg>
+            </button>
+            <button type="button" className="vr-orn-btn" aria-label="Next video" onClick={() => go(1)}>
+              <Glyph>
+                <path d="m13 7 5 5-5 5M6 7l5 5-5 5" />
+              </Glyph>
+            </button>
+            {current ? (
+              <span className="vr-now" key={current.id} aria-live="polite">
+                <span className="vr-now-thumb">
+                  <Poster program={current} sizes="64px" />
+                </span>
+                <span className="vr-now-text">
+                  <strong>{current.title}</strong>
+                  <small>
+                    {channel?.name} · {current.durationLabel}
+                  </small>
+                </span>
+              </span>
+            ) : null}
+          </div>
+
+          <div className="vr-win-bar">
+            <button type="button" className="vr-win-dot" aria-label="Close cinematic view" onClick={onClose} />
+            <span className="vr-win-handle" aria-hidden="true" />
           </div>
         </div>
 
-        <div className="vr-win-bar">
-          <button type="button" className="vr-win-dot" aria-label="Close cinematic view" onClick={onClose} />
-          <span className="vr-win-handle" aria-hidden="true" />
-        </div>
+        <aside className="vr-side" aria-label={`${title} videos`}>
+          {/* sections as a segmented ornament */}
+          <div className="vr-orn vr-seg-tabs" role="tablist" aria-label="Sections">
+            {tabs.map((t) => (
+              <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={t.id === tab ? "vr-seg-tab is-on" : "vr-seg-tab"} onClick={() => onTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="vr-shelf">
+            <div ref={listRef} className="vr-win-row" role="listbox" aria-label={`${title} videos`}>
+              {items.map((p, i) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="option"
+                  aria-selected={i === index}
+                  className={i === index ? "vr-win-card is-on" : "vr-win-card"}
+                  style={{ "--i": Math.min(i, 8) } as CSSProperties}
+                  onClick={() => (i === index ? onOpen(p) : onIndex(i))}
+                >
+                  <span className="vr-win-thumb">
+                    <Poster program={p} sizes="140px" />
+                    <span className="vr-win-dur">{p.durationLabel}</span>
+                  </span>
+                  <span className="vr-win-card-text">
+                    <span className="vr-win-card-meta">
+                      {p.viewsLabel} views · {p.when}
+                    </span>
+                    <span className="vr-win-card-title">{p.title}</span>
+                    <span className="vr-win-card-meta">{getChannel(p.channel)?.name}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
   );
