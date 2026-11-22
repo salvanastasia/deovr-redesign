@@ -28,6 +28,60 @@ function Glyph({ children, size = 20 }: { children: ReactNode; size?: number }) 
   );
 }
 
+const TICKS = 15;
+
+/** vertical tick controller for the environment level: click / drag on the ticks, arrows, wheel */
+function AmbienceTicks({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const lit = Math.round(value * TICKS);
+  const fromPointer = (y: number) => {
+    const r = trackRef.current?.getBoundingClientRect();
+    if (!r) return;
+    onChange(Math.min(1, Math.max(0, 1 - (y - r.top) / r.height)));
+  };
+  return (
+    <div className="vr-amb">
+      <Glyph size={18}>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" />
+      </Glyph>
+      <div
+        ref={trackRef}
+        className="vr-amb-track"
+        role="slider"
+        tabIndex={0}
+        aria-label="Environment"
+        aria-orientation="vertical"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(value * 100)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          fromPointer(e.clientY);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) fromPointer(e.clientY);
+        }}
+        onWheel={(e) => onChange(Math.min(1, Math.max(0, value - Math.sign(e.deltaY) / TICKS)))}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowUp" || e.key === "ArrowRight") onChange(Math.min(1, value + 1 / TICKS));
+          else if (e.key === "ArrowDown" || e.key === "ArrowLeft") onChange(Math.max(0, value - 1 / TICKS));
+          else return;
+          e.preventDefault();
+        }}
+      >
+        {Array.from({ length: TICKS }, (_, i) => {
+          const n = TICKS - i; // top tick = highest level
+          return <i key={i} className={n <= lit ? "is-lit" : undefined} />;
+        })}
+      </div>
+      <Glyph size={18}>
+        <path d="M15.5 4.5a7.5 7.5 0 1 0 4 13.8A8.5 8.5 0 0 1 15.5 4.5z" />
+      </Glyph>
+    </div>
+  );
+}
+
 export function VRCinema({
   open,
   items,
@@ -40,6 +94,8 @@ export function VRCinema({
   tab,
   onTab,
   playLabel,
+  ambience,
+  onAmbience,
 }: {
   open: boolean;
   items: Program[];
@@ -52,9 +108,13 @@ export function VRCinema({
   tab: string;
   onTab: (id: string) => void;
   playLabel: string;
+  ambience: number;
+  onAmbience: (v: number) => void;
 }) {
   const current = items[index];
   const listRef = useRef<HTMLDivElement>(null);
+  const [muted, setMuted] = useState(true);
+  const [volume, setVolume] = useState(0.7);
   // crossfade: the previous picture stays underneath while the new one fades in
   const [layers, setLayers] = useState<{ id: string; src: string }[]>(() => (current ? [{ id: current.id, src: posterLarge(current.id) }] : []));
   const [shown, setShown] = useState(current?.id);
@@ -113,12 +173,29 @@ export function VRCinema({
             </button>
           </header>
 
+          {/* left of the window: environment level, a vertical tick controller */}
+          <AmbienceTicks value={ambience} onChange={onAmbience} />
+
           {/* the window: the selected video, clean */}
           <button type="button" className="vr-win" aria-label={current ? `${playLabel}: ${current.title}` : playLabel} onClick={() => current && onOpen(current)}>
             {layers.map((layer) => (
               <img key={layer.id} src={layer.src} alt="" />
             ))}
-            {clip ? <video key={current?.id} className="vr-win-clip" src={clip.mp4} muted loop autoPlay playsInline aria-hidden="true" /> : null}
+            {clip ? (
+              <video
+                key={current?.id}
+                className="vr-win-clip"
+                src={clip.mp4}
+                muted={muted}
+                loop
+                autoPlay
+                playsInline
+                aria-hidden="true"
+                ref={(v) => {
+                  if (v) v.volume = volume;
+                }}
+              />
+            ) : null}
           </button>
 
           {/* player ornament across the window's bottom edge */}
@@ -151,6 +228,28 @@ export function VRCinema({
                 </span>
               </span>
             ) : null}
+            {/* volume for the preview playing in the window (starts muted) */}
+            <span className="vr-vol">
+              <button type="button" className="vr-orn-btn" aria-label={muted || volume === 0 ? "Unmute" : "Mute"} aria-pressed={!muted} onClick={() => setMuted((m) => !m)}>
+                <Glyph size={19}>
+                  <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />
+                  {muted || volume === 0 ? <path d="m16 9.5 5 5m0-5-5 5" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}
+                </Glyph>
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={muted ? 0 : volume}
+                style={{ "--v": `${(muted ? 0 : volume) * 100}%` } as CSSProperties}
+                onChange={(e) => {
+                  setVolume(Number(e.target.value));
+                  setMuted(Number(e.target.value) === 0);
+                }}
+                aria-label="Volume"
+              />
+            </span>
           </div>
 
           <div className="vr-win-bar">

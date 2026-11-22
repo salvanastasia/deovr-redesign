@@ -321,6 +321,8 @@ export function VRPage() {
           setIndex(0);
         }}
         playLabel={headset === "ready" ? "Watch in headset" : "Play"}
+        ambience={ambience}
+        onAmbience={setAmbience}
       />
 
       {toast ? (

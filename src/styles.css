@@ -3906,3 +3906,55 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
   .vrp-title-text, .vrp-preview, .vrp-pop { animation: none; }
   .vrp-knob { transition: none; }
 }
+
+/* ---------- cinematic view: volume in the player ornament, environment ticks left of the window ---------- */
+.vr-vol { display: flex; align-items: center; gap: 4px; margin-left: 4px; padding-right: 10px; flex: none; }
+.vr-vol input { width: 84px; height: 5px; appearance: none; -webkit-appearance: none; border-radius: 3px; background: linear-gradient(90deg, #fff var(--v), rgba(255, 255, 255, 0.2) var(--v)); }
+.vr-vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+.vr-vol input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+
+.vr-amb {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  margin-top: -130px;
+  width: 60px;
+  height: 260px;
+  padding: 14px 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 10px;
+  border-radius: 30px;
+  color: rgba(255, 255, 255, 0.8);
+  background: var(--vr-glass);
+  -webkit-backdrop-filter: var(--vr-glass-fx);
+  backdrop-filter: var(--vr-glass-fx);
+  box-shadow: var(--vr-glass-edge);
+  opacity: 0;
+  transform: translateX(-12px);
+  transition: opacity 400ms ease, transform 700ms var(--spring);
+}
+.vr-cinema.is-open .vr-amb { opacity: 1; transform: none; transition: opacity 600ms ease 520ms, transform 900ms var(--spring) 480ms; }
+.vr-amb-track {
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  border-radius: 14px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.vr-amb-track:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+.vr-amb-track i { width: 22px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.2); transition: background-color 160ms ease, width 260ms var(--spring); }
+.vr-amb-track i.is-lit { width: 28px; background: #fff; }
+.vr-amb-track:hover i:not(.is-lit) { background: rgba(255, 255, 255, 0.3); }
+/* the stage keeps a column for it, so it never falls off the left edge */
+@media (min-width: 901px) {
+  .vr-stage { padding-left: 78px; }
+}
+@media (max-width: 900px) {
+  .vr-amb { display: none; }
+}
