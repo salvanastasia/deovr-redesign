@@ -246,7 +246,10 @@ export function VRPage() {
         let from = 1;
         return (phase: "start" | "move" | "end", ratio: number) => {
           if (viewRef.current !== "cinema") return;
-          if (phase === "start") from = depthRef.current;
+          if (phase === "start") {
+            from = depthRef.current;
+            showHud("distance");
+          }
           else if (phase === "move") setDepthClamped(from * ratio);
         };
       })(),

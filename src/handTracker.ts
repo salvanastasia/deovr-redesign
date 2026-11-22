@@ -8,6 +8,8 @@ import { startHandSwipe } from "./handSwipe";
  *   - closed fist (held ~200 ms): switch between default and cinematic
  *   - two fingers (✌️) moving down / up: less / more of the environment
  *   - both hands pinching, then moving apart / together: window nearer / farther
+ *   - one open hand moving toward the camera: window farther; away from it: window nearer
+ *     (hand distance read from its apparent size in the image)
  * If the recogniser can't load, it falls back to the motion-only swipe detector.
  * Frames are processed in the page and never uploaded.
  */
@@ -113,6 +115,12 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
   let handsSeen = -1;
   let zoom: { d0: number } | null = null;
   let vy: number | null = null;
+  // one-hand push/pull: baseline hand size + position; "active" once it clearly changes size
+  let push: { s0: number; x0: number; y0: number; at: number; active: boolean } | null = null;
+  const endPush = () => {
+    if (push?.active) h.onZoom?.("end", 1);
+    push = null;
+  };
   const endZoom = () => {
     if (!zoom) return;
     zoom = null;
@@ -165,6 +173,7 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
       armed = true;
       endZoom();
       endAmbience();
+      endPush();
       return;
     }
     h.onLevel?.(0.25 + (gesture?.score ?? 0) * 0.75);
@@ -172,6 +181,7 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
     // two hands: only the pinch-zoom is listened for, so nothing else fires by accident
     if (hands.length >= 2) {
       endAmbience();
+      endPush();
       track.length = 0;
       fistRun = 0;
       const a = pinchOf(hands[0]);
@@ -193,6 +203,7 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
 
     // two fingers up/down: environment level
     if (gesture?.categoryName === "Victory" && gesture.score > 0.6) {
+      endPush();
       track.length = 0;
       fistRun = 0;
       const y = (hand[8].y + hand[12].y) / 2;
@@ -205,6 +216,7 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
 
     const fist = gesture?.categoryName === "Closed_Fist" && gesture.score > 0.6;
     if (fist) {
+      endPush();
       fistRun++;
       track.length = 0;
       if (armed && fistRun >= FIST_FRAMES && now > coolUntil) {
@@ -219,7 +231,35 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
     // swipes only with an open hand, so pointing or other shapes don't change the video
     if (gesture && gesture.categoryName !== "Open_Palm" && gesture.categoryName !== "None") {
       track.length = 0;
+      endPush();
       return;
+    }
+
+    // open hand toward / away from the camera: its size in the image grows / shrinks.
+    // Only counts while the hand stays roughly in place, so a sideways swipe never triggers it.
+    if (gesture?.categoryName === "Open_Palm") {
+      const size = dist(hand[0], hand[9]);
+      const c = hand[9];
+      if (!push) push = { s0: size, x0: c.x, y0: c.y, at: now, active: false };
+      const drift = Math.hypot(c.x - push.x0, c.y - push.y0);
+      const change = size / push.s0;
+      if (!push.active) {
+        if (drift > 0.12 || now - push.at > 900) {
+          // moved sideways or nothing happened for a while: take a fresh baseline
+          push = { s0: size, x0: c.x, y0: c.y, at: now, active: false };
+        } else if (Math.abs(change - 1) > 0.14) {
+          push.active = true;
+          track.length = 0;
+          h.onZoom?.("start", 1);
+        }
+      }
+      if (push.active) {
+        // hand closer (bigger) → ratio < 1 → window farther; hand away → nearer
+        h.onZoom?.("move", Math.pow(push.s0 / size, 1.4));
+        return;
+      }
+    } else {
+      endPush();
     }
 
     // palm centre (middle-finger knuckle) drives the swipe, measured against the face so that

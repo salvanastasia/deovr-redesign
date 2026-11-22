@@ -238,8 +238,8 @@ From WWDC26 session 320 and WebKit's Spatial CSS preview:
 | # | Guideline (source) | Status |
 | --- | --- | --- |
 | 33 | Feedback for continuous gestures (Gestures) | ✅ A transient glass HUD near the top shows a low and a high icon, a row of 14 DeoVR dots and a percentage. It fades after 1.2 s |
-| 34 | Avoid ambiguous or conflicting gestures (Gestures) | ✅ Two hands visible: only the pinch-zoom is read. ✌️ only changes the environment. Swipes need an open hand. The fist needs a hold and must be released before it counts again |
-| 35 | Two-hand gestures: offer a simpler alternative; avoid tiring poses (Gestures) | ✅ Keys and the slider cover every continuous gesture. All gestures are short and work at rest height |
+| 34 | Avoid ambiguous or conflicting gestures (Gestures) | ✅ Two hands visible: only the pinch-zoom is read. ✌️ only changes the environment. Swipes need an open hand. One-hand push/pull only counts while the hand stays in place (a size change of more than 14% with little sideways drift), so a swipe never moves the window. The fist needs a hold and must be released before it counts again |
+| 35 | Two-hand gestures: offer a simpler alternative; avoid tiring poses (Gestures) | ✅ One open hand toward / away from the camera moves the window farther / nearer, a one-hand alternative to the two-hand pinch. Keys and the slider cover every continuous gesture. All gestures are short and work at rest height |
 | 36 | Dim surroundings subtly (Immersive) | ✅ Environment level 0–100 % maps to room brightness and saturation. Blur only starts below 50 %, so the default stays sharp |
 
 | 37 | Gestures and head input must not fight (Gestures, Spatial layout) | ✅ "Look, then act": while any hand is in view, and for 0.5 s after, head parallax holds still. Swipes are measured relative to the face, so body sway cancels out. They must be mostly horizontal (|dy| < ½|dx|) and travel ≥ 30 % of the frame. Head input has a deadzone (8 %) and a gentler gain (×1.4) |
