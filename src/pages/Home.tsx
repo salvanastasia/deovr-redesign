@@ -142,7 +142,7 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
 
       {view === "for-you" ? (
         <>
-          <Rail title="FRAFF" kicker="Featured" href="/categories/fraff-vr" items={videosIn("FRAFF")} onHide={(id) => setHidden((list) => [...list, id])} />
+          <Rail title="FRAFF" href="/categories/fraff-vr" items={videosIn("FRAFF")} onHide={(id) => setHidden((list) => [...list, id])} />
           <Rail title="Top picks" href="/categories/top-picks-vr" items={videosIn("Top picks")} onHide={(id) => setHidden((list) => [...list, id])} />
           <TopCreators />
           <CategoryRail />
