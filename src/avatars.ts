@@ -1,6 +1,7 @@
 // Channels with a real avatar in /public/avatars (96×96 WebP). Others fall back to initials.
 export const avatarSlugs = new Set<string>([
   "2earther",
+  "360-curious",
   "360archivenow",
   "active-horizons-vr-360-3d",
   "aquageographic",
@@ -11,10 +12,14 @@ export const avatarSlugs = new Set<string>([
   "brendanwang",
   "cobra-beyond-reality",
   "createvr",
+  "docksideglyn",
   "future-reality-fest",
   "guruguxr",
+  "illuvai",
+  "mateoai",
   "metaballstudios",
   "mkvr180",
+  "nurtas-adambay",
   "real-life-magic-vr",
   "silverqsy",
   "venividivr",
