@@ -126,6 +126,12 @@ export function VRCinema({
     ro.observe(seg);
     return () => ro.disconnect();
   }, [tab]);
+  const clipRef = useRef<HTMLVideoElement | null>(null);
+  const seek = (d: number) => {
+    const v = clipRef.current;
+    if (!v || !Number.isFinite(v.duration)) return;
+    v.currentTime = Math.min(Math.max(0, v.currentTime + d), Math.max(0, v.duration - 0.1));
+  };
   const [muted, setMuted] = useState(true);
   const [volume, setVolume] = useState(0.7);
   // crossfade: the previous picture stays underneath while the new one fades in
@@ -205,6 +211,7 @@ export function VRCinema({
                 playsInline
                 aria-hidden="true"
                 ref={(v) => {
+                  clipRef.current = v;
                   if (v) v.volume = volume;
                 }}
               />
@@ -213,20 +220,23 @@ export function VRCinema({
 
           {/* player ornament across the window's bottom edge */}
           <div className="vr-orn vr-orn-player">
-            <button type="button" className="vr-orn-btn" aria-label="Previous video" onClick={() => go(-1)}>
-              <Glyph>
-                <path d="M11 7 6 12l5 5M18 7l-5 5 5 5" />
+            {/* −10 s / +10 s within the clip playing in the window */}
+            <button type="button" className="vr-orn-btn vr-seek" aria-label="Back 10 seconds" disabled={!clip} onClick={() => seek(-10)}>
+              <Glyph size={24}>
+                <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />
               </Glyph>
+              <span>10</span>
             </button>
             <button type="button" className="vr-orn-play" aria-label={playLabel} onClick={() => current && onOpen(current)}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
               </svg>
             </button>
-            <button type="button" className="vr-orn-btn" aria-label="Next video" onClick={() => go(1)}>
-              <Glyph>
-                <path d="m13 7 5 5-5 5M6 7l5 5-5 5" />
+            <button type="button" className="vr-orn-btn vr-seek" aria-label="Forward 10 seconds" disabled={!clip} onClick={() => seek(10)}>
+              <Glyph size={24}>
+                <path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5" />
               </Glyph>
+              <span>10</span>
             </button>
             {current ? (
               <span className="vr-now" key={current.id} aria-live="polite">
@@ -263,6 +273,29 @@ export function VRCinema({
                 aria-label="Volume"
               />
             </span>
+          </div>
+
+          {/* previous / next video, left and right under the player */}
+          <div className="vr-adjacent">
+            {([
+              [-1, "Previous video"],
+              [1, "Next video"],
+            ] as const).map(([d, label]) => {
+              const p = n ? items[(index + d + n) % n] : undefined;
+              return p && n > 1 ? (
+                <button key={d} type="button" className={d < 0 ? "vr-orn vr-adj is-prev" : "vr-orn vr-adj is-next"} onClick={() => go(d)} aria-label={`${label}: ${p.title}`}>
+                  <span className="vr-adj-thumb">
+                    <Poster program={p} sizes="96px" />
+                  </span>
+                  <span className="vr-adj-text">
+                    <small>{label}</small>
+                    <strong>{p.title}</strong>
+                  </span>
+                </button>
+              ) : (
+                <span key={d} />
+              );
+            })}
           </div>
         </div>
 

@@ -3956,3 +3956,28 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
 @media (prefers-reduced-motion: reduce) {
   .vr-seg-pill { transition: none; }
 }
+
+/* ---------- cinematic player: ±10 s, and previous / next cards under the player ---------- */
+.vr-seek { position: relative; }
+.vr-seek span { position: absolute; left: 0; right: 0; top: 50%; margin-top: -6px; text-align: center; font-size: 8.5px; font-weight: 700; line-height: 12px; pointer-events: none; }
+.vr-seek:disabled { opacity: 0.35; }
+.vr-adjacent { width: min(640px, 92%); display: flex; justify-content: space-between; gap: 16px; margin-top: 2px; }
+.vr-adj {
+  width: min(280px, 48%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 22px;
+  color: inherit;
+  text-align: left;
+  transition: opacity 400ms ease, transform 700ms var(--spring), background-color 200ms ease;
+}
+.vr-adj.is-next { flex-direction: row-reverse; padding: 8px 8px 8px 16px; text-align: right; }
+.vr-adj:hover, .vr-adj:focus-visible { background-color: rgba(255, 255, 255, 0.08); }
+.vr-adj-thumb { width: 72px; flex: none; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #141416; }
+.vr-adj-thumb picture { display: contents; }
+.vr-adj-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vr-adj-text { min-width: 0; display: grid; gap: 2px; }
+.vr-adj-text small { font-size: 12px; color: var(--vr-3); }
+.vr-adj-text strong { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
