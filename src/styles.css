@@ -3349,11 +3349,30 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
 }
 
 /* ---------- compact navbar: becomes a search bar while scrolling down ---------- */
+.dock-compact {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: 48px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transform: scale(0.97);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 520ms var(--spring);
+}
+.dock.is-compact .dock-compact { opacity: 1; transform: none; pointer-events: auto; transition: opacity 300ms ease 140ms, transform 620ms var(--spring) 60ms; }
+/* the full bar fades in place (no reflow); it comes back a beat after the glass widens */
+.dock.is-compact .dock-bar { opacity: 0; transform: scale(0.97); pointer-events: none; transition: opacity 160ms ease, transform 420ms var(--spring); }
+.dock:not(.is-compact):not(.is-searching) .dock-bar { transition: opacity 300ms ease 140ms, transform 620ms var(--spring) 60ms; }
 .dock-compact-search {
-  display: none;
+  flex: 1;
   height: 36px;
-  min-width: 300px;
   padding: 0 10px 0 12px;
+  display: flex;
   align-items: center;
   gap: 10px;
   border-radius: 11px;
@@ -3373,31 +3392,16 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
   color: var(--dim);
 }
 .dock-compact-search:hover, .dock-compact-search:focus-visible { background: rgba(255, 255, 255, 0.07); color: var(--ink); }
-.dock.is-compact .dock-links,
-.dock.is-compact .dock-icon,
-.dock.is-compact .dock-cta { display: none; }
-.dock.is-compact .dock-compact-search { display: flex; animation: compact-in 420ms var(--spring) both; }
-.dock:not(.is-compact) .dock-links, .dock:not(.is-compact) .dock-cta { animation: compact-in 420ms var(--spring) both; }
-@keyframes compact-in { from { opacity: 0; transform: translateY(4px); } }
-@media (max-width: 720px) {
-  .dock-compact-search { min-width: 0; flex: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .dock.is-compact .dock-compact-search, .dock:not(.is-compact) .dock-links, .dock:not(.is-compact) .dock-cta { animation: none; }
+  .dock-compact, .dock.is-compact .dock-bar, .dock:not(.is-compact) .dock-bar { transition: none; }
 }
 
 /* ---------- navbar entrance: after the "o" lands, the pill drops in from the top around it ---------- */
 /* signed in: the whole bar (the "o" too) drops in from the top once the quick intro ends.
    signed out: no drop; the "o" flies into place from the preloader and the bar is just there. */
-html.is-landing .dock-surface { animation: dock-drop 820ms var(--spring) both; }
-html.is-landing .dock-bar > * { animation: dock-drop-item 700ms var(--spring) both; }
-html.is-landing .dock-bar > :nth-child(2) { animation-delay: 40ms; }
-html.is-landing .dock-bar > :nth-child(3) { animation-delay: 90ms; }
-html.is-landing .dock-bar > :nth-child(4) { animation-delay: 150ms; }
-html.is-landing .dock-bar > :nth-child(5) { animation-delay: 210ms; }
-html.is-landing .dock-bar > :nth-child(6) { animation-delay: 270ms; }
-@keyframes dock-drop { from { transform: translateY(-140%); opacity: 0; } }
-@keyframes dock-drop-item { from { transform: translateY(-36px); opacity: 0; } }
+/* the whole navbar (glass + content together) drops in as one piece */
+html.is-landing .dock { animation: dock-drop 900ms var(--spring) both; }
+@keyframes dock-drop { from { translate: 0 calc(-100% - 40px); } }
 @media (prefers-reduced-motion: reduce) {
-  html.is-landing .dock-surface, html.is-landing .dock-bar > :not(.dock-trigger) { animation: none; }
+  html.is-landing .dock { animation: none; }
 }

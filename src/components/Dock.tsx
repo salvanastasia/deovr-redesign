@@ -119,6 +119,8 @@ function PanelLink({ item, index, onNavigate }: { item: DockItem; index: number;
   );
 }
 
+const COMPACT_W = 380; // width of the compact (search) navbar
+
 export function Dock({
   open,
   onOpen,
@@ -189,7 +191,7 @@ export function Dock({
   };
   useEffect(() => cancelHover, []);
 
-  // scrolling down past the hero compacts the bar into a search bar; scrolling up restores it
+  // scrolling down compacts the bar into a search bar; scrolling up restores it
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
@@ -199,10 +201,11 @@ export function Dock({
       frame = requestAnimationFrame(() => {
         const y = window.scrollY;
         const d = y - last;
-        if (y < 240) setCompact(false);
-        else if (d > 6 && y > 520) setCompact(true);
-        else if (d < -6) setCompact(false);
-        if (Math.abs(d) > 6) last = y;
+        // follows the scroll direction: down → compact search bar, up → full bar; full at the very top
+        if (y < 60) setCompact(false);
+        else if (d > 4) setCompact(true);
+        else if (d < -4) setCompact(false);
+        if (Math.abs(d) > 4) last = y;
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -290,16 +293,49 @@ export function Dock({
 
   // only one mode at a time: the menu or search take over from the upload panel
   const uploadOpen = uploading && !open && !searching;
-  const surface = open ? size.panel : searching ? size.results : uploadOpen ? size.upload : size.bar;
+  const compactOn = compact && !open && !searching && !uploadOpen;
+  const compactW = size.panel.w ? Math.min(COMPACT_W, size.panel.w) : COMPACT_W;
+  const surface = open
+    ? size.panel
+    : searching
+      ? size.results
+      : uploadOpen
+        ? size.upload
+        : compactOn
+          ? { w: compactW, h: size.bar.h }
+          : size.bar;
   const ready = size.bar.w > 0;
-  const mode = open ? "dock is-open" : searching ? "dock is-searching" : uploadOpen ? "dock is-uploading" : compact ? "dock is-compact" : "dock";
+  const mode = open ? "dock is-open" : searching ? "dock is-searching" : uploadOpen ? "dock is-uploading" : compactOn ? "dock is-compact" : "dock";
 
   return (
     <>
       <div className={open || searching || uploadOpen ? "dock-scrim is-open" : "dock-scrim"} aria-hidden="true" />
       <div ref={dockRef} className={mode} data-ready={ready || undefined} onPointerEnter={() => window.clearTimeout(hoverClose.current)} onPointerLeave={leaveDock}>
         <div className="dock-surface" style={{ width: surface.w || undefined, height: surface.h || undefined }} />
-        <div ref={barRef} className="dock-bar" inert={searching}>
+        {/* compact mode: a separate layer (home + search field) the glass morphs to; the full bar
+            fades out in place, so neither layout jumps during the morph */}
+        <div className="dock-compact" style={{ width: compactW }} inert={!compactOn} aria-hidden={!compactOn}>
+          <Link
+            to="/"
+            className="dock-trigger"
+            aria-label="DeoVR home"
+            onClick={(event) => {
+              if (location.pathname === "/") {
+                event.preventDefault();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            }}
+          >
+            <GlyphIcon />
+          </Link>
+          <button type="button" className="dock-compact-search" onClick={onSearch}>
+            <SearchIcon />
+            <span>Search videos and channels</span>
+            <kbd>/</kbd>
+          </button>
+        </div>
+
+        <div ref={barRef} className="dock-bar" inert={searching || compactOn}>
           {/* the "o" is home; already there, it just brings you back to the top */}
           <Link
             to="/"
@@ -315,12 +351,6 @@ export function Dock({
           >
             <GlyphIcon />
           </Link>
-          {/* compact mode: the whole bar becomes a search field */}
-          <button type="button" className="dock-compact-search" onClick={onSearch} tabIndex={compact ? 0 : -1}>
-            <SearchIcon />
-            <span>Search videos and channels</span>
-            <kbd>/</kbd>
-          </button>
           <div
             ref={linksRef}
             className="dock-links"
