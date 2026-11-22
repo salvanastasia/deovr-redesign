@@ -180,15 +180,14 @@ export const nav: NavItem[] = [
   { to: "/videos/trending?period=weekly", label: "Videos" },
   { to: "/photos", label: "Photos" },
   { to: "/videos/premium", label: "Premium Content" },
-  { to: "/channel", label: "Channels" },
   { to: "/categories/passthrough-vr", label: "Passthrough" },
   { to: "https://ai.deovr.com/app/videos", label: "DriveAI", external: true },
   { to: "/categories", label: "Categories", end: true },
   { to: "/playlists", label: "All Playlists" },
   { to: "/subscriptions", label: "My Subscriptions" },
-  { to: "/user/favorites", label: "Liked" },
-  { to: "/watch-history", label: "Watch History" },
-  { to: "/user-playlists", label: "My Playlists" },
+  { to: "/user/favorites", label: "Favourites" },
+  { to: "/watch-history", label: "History" },
+  { to: "/user-playlists", label: "Watch later" },
   { to: "/app", label: "Get DeoVR App" },
 ];
 
@@ -301,3 +300,32 @@ export const decks: Record<Category, string> = {
   news: "VR Videos",
   live: "VR Videos",
 };
+
+/*
+ * The catalogue has no category field, so each video gets one from its title (first rule that
+ * matches wins). Videos that match nothing (e.g. sport) stay out of the category rows.
+ */
+const categoryRules: [string, RegExp][] = [
+  ["gameplay-vr", /machinima|street fighter|final fantasy|ace combat|gameplay/i],
+  ["music-vr", /live in|rave|concert|musikali|\bdj\b/i],
+  ["dance-vr", /\bdance|ballet|choreograph/i],
+  ["guided-tour-vr", /guided|\btour\b|exploring|explore the/i],
+  ["art-vr", /directed by|short film|animated|documentary|^hunger$|^eren\b|who watches|sprite|alien sizes|the moon/i],
+  ["city-vr", /market|festival|parade|train street|las vegas|city|downtown/i],
+  ["nature-vr", /volcano|glacier|waterfall|falls|puffin|northern lights|mountain|cliff|kayak|lagoon|wildlife/i],
+  ["travel-vr", /travel|vlog|journey|vietnam|greece|bali|positano|japan|korea|temple|rhine|iceland/i],
+];
+
+export function categoryOf(program: Program): string | undefined {
+  return categoryRules.find(([, re]) => re.test(program.title))?.[0];
+}
+
+/** videos in a category, one per title (the catalogue repeats some videos across sections) */
+export function videosInCategory(slug: string) {
+  const seen = new Set<string>();
+  return programs.filter((p) => {
+    if (categoryOf(p) !== slug || seen.has(p.title)) return false;
+    seen.add(p.title);
+    return true;
+  });
+}

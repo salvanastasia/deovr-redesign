@@ -1,11 +1,12 @@
-import { useState, type ChangeEvent, type DragEvent } from "react";
+import { useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 const ACCEPT = ["video/mp4", "video/quicktime", "video/webm", "video/x-matroska"];
 const MAX_BYTES = 50 * 1024 ** 3; // 50 GB, generous for 8K VR masters
 
 /*
  * Navbar account. "Sign In" turns into the user's avatar (demo session kept in this browser);
- * the avatar opens an upload panel inside the navbar glass, the same way "Videos" opens the menu.
+ * the avatar opens a panel inside the navbar glass (library + upload), the same way "Videos" opens the menu.
  * There is no upload backend here: files are checked and listed, then handed to DeoVR Creator.
  */
 
@@ -51,8 +52,34 @@ export function AccountButton({
   );
 }
 
-/** the panel the navbar glass opens into: channel header, dot-grid dropzone, file list */
-export function UploadPanel({ onSignOut }: { onSignOut: () => void }) {
+// everything personal lives here (one place, one name per page)
+const library: { to: string; label: string; icon: ReactNode }[] = [
+  {
+    to: "/subscriptions",
+    label: "Subscriptions",
+    icon: (
+      <>
+        <rect x="3.5" y="7" width="17" height="13" rx="2" />
+        <path d="M6 4h12M8.5 13.5l2.5 2.5 4.5-4.5" />
+      </>
+    ),
+  },
+  { to: "/user/favorites", label: "Favourites", icon: <path d="M6.5 3.5h11v17L12 16l-5.5 4.5z" /> },
+  {
+    to: "/user-playlists",
+    label: "Watch later",
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </>
+    ),
+  },
+  { to: "/watch-history", label: "History", icon: <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4.5l2.5 1.5" /> },
+];
+
+/** the panel the navbar glass opens into: channel header, library, dot-grid dropzone, file list */
+export function UploadPanel({ onSignOut, onNavigate }: { onSignOut: () => void; onNavigate?: () => void }) {
   const [over, setOver] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
 
@@ -84,6 +111,17 @@ export function UploadPanel({ onSignOut }: { onSignOut: () => void }) {
           Sign out
         </button>
       </div>
+
+      <nav className="acct-lib" aria-label="Your library">
+        {library.map((l) => (
+          <Link key={l.to} to={l.to} className="acct-lib-item" onClick={onNavigate}>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {l.icon}
+            </svg>
+            {l.label}
+          </Link>
+        ))}
+      </nav>
 
       <label
         className={over ? "acct-drop is-over" : "acct-drop"}

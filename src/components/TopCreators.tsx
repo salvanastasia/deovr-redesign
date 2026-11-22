@@ -33,7 +33,6 @@ export function TopCreators() {
         <h2 id="top-creators">
           Top creators
         </h2>
-        <Link to="/channel">See all</Link>
       </div>
       <ol className="creators-row">
         {creators.map((c, i) => {

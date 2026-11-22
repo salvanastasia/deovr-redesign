@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ProgramCard } from "../components/Cards";
-import { categories, channels, getChannel, getProgram, programs, type Program } from "../data";
-import { Avatar } from "../components/Media";
+import { categories, getChannel, getProgram, programs, videosInCategory, type Program } from "../data";
 import { useTitle } from "../hooks";
 import { likedIds, playlistIds } from "../library";
 import { loadResume } from "../resume";
@@ -20,31 +19,6 @@ export function Photos() {
     <div className="feed">
       <h1 className="feed-title">Photos</h1>
       <p className="empty">No photos in this view.</p>
-    </div>
-  );
-}
-
-export function Channels() {
-  useTitle("Channels");
-  return (
-    <div className="feed">
-      <h1 className="feed-title">Channels</h1>
-      <div className="channel-list">
-        {channels.map((channel) => {
-          const count = programs.filter((program) => program.channel === channel.slug).length;
-          return (
-            <Link key={channel.slug} to={`/channel/${channel.slug}`}>
-              <span className="avatar">
-                <Avatar slug={channel.slug} name={channel.name} />
-              </span>
-              <strong>{channel.name}</strong>
-              <small>
-                {count} {count === 1 ? "video" : "videos"}
-              </small>
-            </Link>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -84,7 +58,7 @@ export function CategoryPage() {
       ? programs.filter((program) => program.topPick)
       : slug === "fraff-vr"
         ? programs.filter((program) => program.section === "FRAFF" || program.featured)
-        : [];
+        : videosInCategory(slug);
   return <Grid title={category.label} kicker="Categories" items={items} />;
 }
 

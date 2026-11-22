@@ -143,7 +143,7 @@ export function ProgramCard({
                 setMenu(false);
               }}
             >
-              {saved ? "In playlist" : "Add to Playlist"}
+              {saved ? "In Watch later" : "Watch later"}
             </button>
             <button
               type="button"

@@ -23,43 +23,29 @@ interface DockItem {
   end?: boolean;
 }
 
-const primary: DockItem[] = [
-  { to: "/channel", label: "Channels", hint: "" },
-  { to: "/categories", label: "Categories", hint: "", end: true },
-  { to: "/diretta", label: "Live", hint: "" },
-];
+// the bar: getting around the site. Categories live above the feed, the library in the avatar.
+// Channels and Live stay in the bar as labels; their pages were removed, so they don't navigate
+const primary: { label: string }[] = [{ label: "Channels" }, { label: "Live" }];
 
+// the Videos menu: catalogue only (home is the "o", the library is in the avatar)
 const groups: { title: string; items: DockItem[] }[] = [
   {
     title: "Discover",
     items: [
-      { to: "/", label: "Home", hint: "Your personal feed", end: true },
       { to: "/videos/trending?period=weekly", label: "Trending", hint: "What everyone is watching" },
       { to: "/videos/new", label: "New", hint: "Fresh uploads, daily" },
       { to: "/categories/top-picks-vr", label: "Top Picks", hint: "Hand-picked by editors" },
       { to: "/videos/premium", label: "Premium", hint: "Exclusive high-bitrate releases" },
-      { to: "/photos", label: "Photos", hint: "180° and 360° stills" },
     ],
   },
   {
-    title: "Browse",
+    title: "Formats",
     items: [
-      { to: "/channel", label: "Channels", hint: "Creators and studios" },
-      { to: "/categories", label: "Categories", hint: "Travel, music, nature…", end: true },
-      { to: "/diretta", label: "Live", hint: "Streaming right now" },
+      { to: "/photos", label: "Photos", hint: "180° and 360° stills" },
       { to: "/categories/passthrough-vr", label: "Passthrough", hint: "Mixed-reality scenes" },
       { to: "/vr", label: "VR mode", hint: "Spatial layout for headsets" },
       { to: "https://ai.deovr.com/app/videos", label: "DriveAI", hint: "AI-generated journeys", external: true },
-    ],
-  },
-  {
-    title: "Library",
-    items: [
-      { to: "/subscriptions", label: "Subscriptions", hint: "Channels you follow" },
-      { to: "/user/favorites", label: "Liked", hint: "Everything you saved" },
-      { to: "/watch-history", label: "Watch History", hint: "Pick up where you left" },
-      { to: "/user-playlists", label: "My Playlists", hint: "Your collections" },
-      { to: "/playlists", label: "All Playlists", hint: "Curated by the community" },
+      { to: "/playlists", label: "Playlists", hint: "Curated by the community" },
     ],
   },
 ];
@@ -146,6 +132,7 @@ export function Dock({
   const panelRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const uploadRef = useRef<HTMLDivElement>(null);
+
   // the avatar opens the upload panel inside the same glass (a third mode, like menu and search)
   const [signedIn, setSignedIn] = useState(readSession);
   const [uploading, setUploading] = useState(false);
@@ -385,10 +372,9 @@ export function Dock({
               Videos
             </button>
             {primary.map((item) => (
-              <NavLink
+              <button
                 key={item.label}
-                to={item.to}
-                end={item.end}
+                type="button"
                 className="dock-link"
                 onPointerEnter={moveGlide}
                 onFocus={moveGlide}
@@ -396,7 +382,7 @@ export function Dock({
               >
                 {item.label === "Live" ? <span className="dock-live" aria-hidden="true" /> : null}
                 {item.label}
-              </NavLink>
+              </button>
             ))}
           </div>
           <button type="button" className="dock-icon" aria-label="Search" onClick={onSearch}>
@@ -525,6 +511,7 @@ export function Dock({
         <div ref={uploadRef} id="dock-upload" className="dock-upload" onPointerDown={() => (uploadPinned.current = true)} onDragEnter={() => (uploadPinned.current = true)} role="dialog" aria-label="Upload a video" aria-hidden={!uploadOpen} inert={!uploadOpen} style={{ width: size.upload.w || undefined }}>
           {signedIn ? (
             <UploadPanel
+              onNavigate={() => setUploading(false)}
               onSignOut={() => {
                 writeSession(false);
                 setSignedIn(false);

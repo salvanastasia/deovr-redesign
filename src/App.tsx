@@ -5,14 +5,12 @@ import { Shell } from "./components/Shell";
 import { Article } from "./pages/Article";
 import { Browse } from "./pages/Browse";
 import { Home } from "./pages/Home";
-import { Live } from "./pages/Live";
 import { Missing } from "./pages/Missing";
 import { OpticsPage } from "./pages/OpticsPage";
 import {
   CategoriesPage,
   CategoryPage,
   ChannelPage,
-  Channels,
   Join,
   Photos,
   Plain,
@@ -37,16 +35,15 @@ export default function App() {
           <Route path="categories/top-picks-vr" element={<Home view="top" />} />
           <Route path="categories/fraff-vr" element={<Home view="fraff" />} />
           <Route path="photos" element={<Photos />} />
-          <Route path="channel" element={<Channels />} />
           <Route path="channel/:slug" element={<ChannelPage />} />
           <Route path="canale/:slug" element={<ChannelPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="categories/:slug" element={<CategoryPage />} />
           <Route path="playlists" element={<Plain title="All Playlists" kicker="Library" />} />
           <Route path="subscriptions" element={<Plain title="My Subscriptions" kicker="Library" />} />
-          <Route path="user/favorites" element={<Saved title="Liked" source="liked" />} />
-          <Route path="watch-history" element={<Saved title="Watch History" source="history" />} />
-          <Route path="user-playlists" element={<Saved title="My Playlists" source="playlists" />} />
+          <Route path="user/favorites" element={<Saved title="Favourites" source="liked" />} />
+          <Route path="watch-history" element={<Saved title="History" source="history" />} />
+          <Route path="user-playlists" element={<Saved title="Watch later" source="playlists" />} />
           <Route path="app" element={<Plain title="Get DeoVR App" kicker="DeoVR" />} />
           <Route path="join" element={<Join />} />
           <Route path="login" element={<Plain title="Sign In" kicker="Account" />} />
@@ -62,7 +59,6 @@ export default function App() {
           <Route path="watch/:id" element={<Watch mode="work" />} />
           <Route path="indice/:kind" element={<Browse />} />
           <Route path="guarda/:id" element={<Watch mode="work" />} />
-          <Route path="diretta" element={<Live />} />
           <Route path="diretta/:id" element={<Watch mode="live" />} />
           <Route path="notizie/:id" element={<Article />} />
           <Route path="ottica" element={<OpticsPage />} />
