@@ -1,27 +1,72 @@
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import { ProgramCard } from "../components/Cards";
 import { HomeHero } from "../components/HomeHero";
 import { TopCreators } from "../components/TopCreators";
 import {
   ageDays,
+  categories,
   matchesPeriod,
   periods,
   programs,
   videosIn,
+  videosInCategory,
   type Program,
 } from "../data";
 import { useTitle } from "../hooks";
+
+const grouped = categories
+  .map((c) => ({ ...c, items: videosInCategory(c.slug) }))
+  .filter((c) => c.items.length >= 2);
+
+
+function Chevron() {
+  return (
+    <svg className="feed-drop-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m7 10 5 5 5-5" />
+    </svg>
+  );
+}
+
+function Toggle({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
+  return (
+    <button type="button" role="menuitemcheckbox" aria-checked={on} className={on ? "feed-drop-item is-on" : "feed-drop-item"} onClick={onClick}>
+      <span className="feed-drop-box" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      </span>
+      <span>{label}</span>
+    </button>
+  );
+}
 
 export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trending" | "top" | "fraff" }) {
   useTitle("VR Videos");
   const [params] = useSearchParams();
   const period = params.get("period") ?? "weekly";
-  const [settings, setSettings] = useState(false);
+  // one dropdown open at a time; closes on outside tap or Esc
+  const [menu, setMenu] = useState<"categories" | "settings" | null>(null);
+  const menusRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menusRef.current?.contains(e.target as Node)) setMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(null);
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
   const [onlyPremium, setOnlyPremium] = useState(false);
   const [onlyTop, setOnlyTop] = useState(false);
   // format filters: what a VR viewer actually chooses on
-  const [projection, setProjection] = useState<"all" | "180°" | "360°">("all");
+  // multiselect: any ticked projection matches (none ticked = all); the other boxes each narrow it
+  const [projections, setProjections] = useState<("180°" | "360°")[]>([]);
   const [only3D, setOnly3D] = useState(false);
   const [only8K, setOnly8K] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
@@ -33,36 +78,170 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
     if (hidden.includes(program.id)) return false;
     if (onlyPremium && !program.premium) return false;
     if (onlyTop && !program.topPick) return false;
-    if (projection !== "all" && program.format.projection !== projection) return false;
+    if (projections.length && !projections.includes(program.format.projection as "180°" | "360°")) return false;
     if (only3D && !program.format.stereo) return false;
     if (only8K && program.format.resolution !== "8K") return false;
     return true;
   });
-  const activeFilters = [onlyPremium, onlyTop, projection !== "all", only3D, only8K].filter(Boolean).length;
-  const count = (test: (p: Program) => boolean) => base.filter((p) => !hidden.includes(p.id) && test(p)).length;
+  const activeFilters = [onlyPremium, onlyTop, only3D, only8K].filter(Boolean).length + projections.length;
+
+  // desktop: the feed panel rises over the hero; as it climbs the hero fades out and the panel
+  // widens to full bleed while its own surface dissolves into the page (--rise: 0 → 1)
+  const feedRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const feed = feedRef.current;
+    const panel = panelRef.current;
+    if (!feed || !panel || view !== "for-you") return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const top = panel.getBoundingClientRect().top;
+      const start = top + window.scrollY; // panel top in the page (fixed: only its sides move)
+      const end = 84; // just under the navbar
+      const p = Math.min(1, Math.max(0, (start - top) / Math.max(1, start - end)));
+      feed.style.setProperty("--rise", p.toFixed(3));
+      // fully covered: take the hero out of hit-testing and rendering
+      feed.classList.toggle("is-risen", p >= 0.98);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [view]);
+
+
+  const menus = (
+        <div className="feed-menus" ref={menusRef}>
+          {/* categories dropdown */}
+          <div className="feed-drop">
+            <button
+              type="button"
+              className={menu === "categories" ? "feed-drop-btn is-on" : "feed-drop-btn"}
+              aria-haspopup="menu"
+              aria-expanded={menu === "categories"}
+              onClick={() => setMenu((m) => (m === "categories" ? null : "categories"))}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+                <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+                <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+              </svg>
+              Categories
+              <Chevron />
+            </button>
+            {menu === "categories" ? (
+              <div className="feed-drop-menu is-grid" role="menu" aria-label="Categories">
+                {grouped.map((c) => (
+                  <Link key={c.slug} role="menuitem" className="feed-drop-item" to={`/categories/${c.slug}`} onClick={() => setMenu(null)}>
+                    <span>{c.label}</span>
+                  </Link>
+                ))}
+                <Link role="menuitem" className="feed-drop-item is-all" to="/categories" onClick={() => setMenu(null)}>
+                  <span>All categories</span>
+                </Link>
+              </div>
+            ) : null}
+          </div>
+
+          {/* feed settings dropdown: toggles with checkmarks */}
+          <div className="feed-drop">
+            <button
+              type="button"
+              className={menu === "settings" ? "feed-drop-btn is-icon is-on" : "feed-drop-btn is-icon"}
+              aria-haspopup="menu"
+              aria-expanded={menu === "settings"}
+              onClick={() => setMenu((m) => (m === "settings" ? null : "settings"))}
+              aria-label={activeFilters ? `Feed settings, ${activeFilters} active` : "Feed settings"}
+              title="Feed settings"
+            >
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                <path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                <circle cx="10.5" cy="4.5" r="1.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                <circle cx="5.5" cy="11.5" r="1.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              </svg>
+              {activeFilters ? <span className="feed-settings-count">{activeFilters}</span> : null}
+            </button>
+            {menu === "settings" ? (
+              <div className="feed-drop-menu" role="menu" aria-label="Feed settings">
+                <p className="feed-drop-kicker">Format</p>
+                {(["180°", "360°"] as const).map((p) => (
+                  <Toggle key={p} on={projections.includes(p)} label={p} onClick={() => setProjections((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]))} />
+                ))}
+                <Toggle on={only3D} label="3D" onClick={() => setOnly3D((on) => !on)} />
+                <Toggle on={only8K} label="8K" onClick={() => setOnly8K((on) => !on)} />
+                <p className="feed-drop-kicker">Show</p>
+                <Toggle on={onlyPremium} label="Premium" onClick={() => setOnlyPremium((on) => !on)} />
+                <Toggle on={onlyTop} label="Top Picks" onClick={() => setOnlyTop((on) => !on)} />
+                {activeFilters ? (
+                  <button
+                    type="button"
+                    className="feed-drop-reset"
+                    onClick={() => {
+                      setProjections([]);
+                      setOnly3D(false);
+                      setOnly8K(false);
+                      setOnlyPremium(false);
+                      setOnlyTop(false);
+                    }}
+                  >
+                    Reset filters
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+  );
+
+  // stuck section titles fade out as their section runs out (i.e. as the next title closes in),
+  // so two titles never sit on top of the last row of cards
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      document.querySelectorAll<HTMLElement>(".feed-panel .section-head").forEach((head) => {
+        const section = head.parentElement;
+        if (!section) return;
+        const h = head.getBoundingClientRect();
+        const stuck = h.top <= 16;
+        const room = section.getBoundingClientRect().bottom - h.bottom;
+        const o = stuck ? Math.min(1, Math.max(0, (room - 24) / 140)) : 1;
+        head.style.opacity = o === 1 ? "" : o.toFixed(3);
+      });
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    update();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [view]);
 
   return (
-    <div className="feed">
+    <div className="feed" ref={feedRef}>
       {view === "for-you" ? (
         <>
           <HomeHero items={heroItems} />
-          <h2 className="feed-title">VR Videos</h2>
         </>
-      ) : (
-        <h1 className="feed-title">VR Videos</h1>
-      )}
+      ) : null}
+      {/* desktop: everything under the hero sits in one raised panel */}
+      <div ref={panelRef} className={view === "for-you" ? "feed-panel" : "feed-panel is-plain"}>
+      {view === "for-you" ? null : <h1 className="sr-only">VR Videos</h1>}
+      {/* Categories + filters float top right (portal below); only the period stays here */}
+      {view === "trending" ? (
       <div className="feed-bar">
-        <nav className="seg" aria-label="Feed">
-          <Link className={view === "for-you" ? "seg-item is-on" : "seg-item"} to="/">
-            For You
-          </Link>
-          <Link className={view === "new" ? "seg-item is-on" : "seg-item"} to="/videos/new">
-            New
-          </Link>
-          <Link className={view === "trending" ? "seg-item is-on" : "seg-item"} to="/videos/trending?period=weekly">
-            Trending
-          </Link>
-        </nav>
         {view === "trending" ? (
         <nav className="seg seg-period" aria-label="Period">
           {periods.map((item) => (
@@ -76,79 +255,38 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
           ))}
         </nav>
         ) : null}
-        <nav className="seg" aria-label="Collections">
-          <Link className={view === "top" ? "seg-item is-on" : "seg-item"} to="/categories/top-picks-vr">
-            Top Picks
-          </Link>
-          <Link className={view === "fraff" ? "seg-item is-on" : "seg-item"} to="/categories/fraff-vr">
-            FRAFF
-          </Link>
-        </nav>
-        <button
-          type="button"
-          className={settings ? "feed-settings is-on" : "feed-settings"}
-          aria-expanded={settings}
-          onClick={() => setSettings((open) => !open)}
-        >
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            <circle cx="10.5" cy="4.5" r="1.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
-            <circle cx="5.5" cy="11.5" r="1.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
-          Feed Settings
-          {activeFilters ? <span className="feed-settings-count">{activeFilters}</span> : null}
-        </button>
       </div>
-      {settings ? (
-        <div className="settings">
-          <div className="settings-group" role="group" aria-label="Format">
-            <span className="settings-label">Format</span>
-            {(["180°", "360°"] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={projection === p ? "chip is-on" : "chip"}
-                aria-pressed={projection === p}
-                onClick={() => setProjection((cur) => (cur === p ? "all" : p))}
-              >
-                {p} <small>{count((x) => x.format.projection === p)}</small>
-              </button>
-            ))}
-            <button type="button" className={only3D ? "chip is-on" : "chip"} aria-pressed={only3D} onClick={() => setOnly3D((on) => !on)}>
-              3D <small>{count((x) => x.format.stereo)}</small>
-            </button>
-            <button type="button" className={only8K ? "chip is-on" : "chip"} aria-pressed={only8K} onClick={() => setOnly8K((on) => !on)}>
-              8K <small>{count((x) => x.format.resolution === "8K")}</small>
-            </button>
-          </div>
-          <div className="settings-group" role="group" aria-label="Collections">
-            <span className="settings-label">Show</span>
-            <button type="button" className={onlyPremium ? "chip is-on" : "chip"} onClick={() => setOnlyPremium((on) => !on)} aria-pressed={onlyPremium}>
-              Premium
-            </button>
-            <button type="button" className={onlyTop ? "chip is-on" : "chip"} onClick={() => setOnlyTop((on) => !on)} aria-pressed={onlyTop}>
-              Top Picks
-            </button>
-          </div>
-        </div>
       ) : null}
 
+      {/* Categories + filters: fixed top right, shown while the navbar is compact */}
+      {createPortal(<div className="feed-float">{menus}</div>, document.body)}
+
+      <section className="feed-section">
+      {view === "for-you" ? (
+        <div className="section-head">
+          <h2>Suggested for you</h2>
+        </div>
+      ) : null}
       {visible.length === 0 ? <p className="empty">No videos in this view.</p> : null}
       <div className="cards">
-        {visible.map((program) => (
+        {(view === "for-you" ? visible.slice(0, 8) : visible).map((program) => (
           <ProgramCard key={`${view}-${program.id}`} program={program} onHide={(id) => setHidden((list) => [...list, id])} />
         ))}
       </div>
+      </section>
 
       {view === "for-you" ? (
         <>
-          <Rail title="FRAFF" href="/categories/fraff-vr" items={videosIn("FRAFF")} onHide={(id) => setHidden((list) => [...list, id])} />
-          <Rail title="Top picks" href="/categories/top-picks-vr" items={videosIn("Top picks")} onHide={(id) => setHidden((list) => [...list, id])} />
-          <TopCreators />
-          <CategoryRail />
-          <Rail title="Trending This Month" items={videosIn("Trending This Month")} onHide={(id) => setHidden((list) => [...list, id])} />
+          {/* the rest of the library, already grouped by category; top creators halfway down */}
+          {grouped.map(({ slug, label, items }, i) => (
+            <Fragment key={slug}>
+              {i === 2 ? <TopCreators /> : null}
+              <Rail title={label} href={`/categories/${slug}`} items={items.filter((p) => !hidden.includes(p.id))} onHide={(id) => setHidden((list) => [...list, id])} />
+            </Fragment>
+          ))}
         </>
       ) : null}
+      </div>
     </div>
   );
 }
@@ -196,30 +334,3 @@ function Rail({
   );
 }
 
-function CategoryRail() {
-  const names = [
-    ["city-vr", "City"],
-    ["guided-tour-vr", "Guided Tour"],
-    ["travel-vr", "Travel"],
-    ["art-vr", "Artistic"],
-    ["nature-vr", "Nature"],
-    ["music-vr", "Music"],
-    ["dance-vr", "Dance"],
-    ["gameplay-vr", "Gameplay"],
-  ] as const;
-  return (
-    <section className="rail">
-      <div className="section-head">
-        <h2>Categories</h2>
-        <Link to="/categories">See all</Link>
-      </div>
-      <div className="chips">
-        {names.map(([slug, label]) => (
-          <Link key={slug} className="chip" to={`/categories/${slug}`}>
-            {label}
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}

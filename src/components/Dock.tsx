@@ -282,6 +282,11 @@ export function Dock({
   const uploadOpen = uploading && !open && !searching;
   const compactOn = compact && !open && !searching && !uploadOpen;
   const compactW = size.panel.w ? Math.min(COMPACT_W, size.panel.w) : COMPACT_W;
+  // pages can react to the compact bar (the home feed shows its Categories + filters then)
+  useEffect(() => {
+    document.documentElement.classList.toggle("is-dock-compact", compactOn);
+  }, [compactOn]);
+  useEffect(() => () => document.documentElement.classList.remove("is-dock-compact"), []);
   const surface = open
     ? size.panel
     : searching
