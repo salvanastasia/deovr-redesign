@@ -2597,9 +2597,9 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
 .vr-orn-play:active { transform: scale(0.95); }
 .vr-orn-play svg { margin-left: 2px; }
 .vr-now-wrap { position: relative; min-width: 0; display: flex; margin-left: 6px; }
-.vr-now { min-width: 0; width: 100%; display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); color: inherit; text-align: left; animation: search-rise 500ms var(--spring) both; transition: background-color 200ms ease; }
+.vr-now { min-width: 0; width: 100%; display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 16px; /* 22 outer − 6 padding */ background: rgba(255, 255, 255, 0.1); color: inherit; text-align: left; animation: search-rise 500ms var(--spring) both; transition: background-color 200ms ease; }
 .vr-now:hover, .vr-now:focus-visible, .vr-now.is-open { background: rgba(255, 255, 255, 0.16); }
-.vr-now-thumb { width: 52px; height: 38px; flex: none; border-radius: 9px; overflow: hidden; }
+.vr-now-thumb { width: 52px; height: 38px; flex: none; border-radius: 11px; /* 16 − 5 */ overflow: hidden; }
 .vr-now-thumb picture { display: contents; }
 .vr-now-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vr-now-text { min-width: 0; display: grid; }
@@ -3981,7 +3981,7 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
 }
 .vr-adj.is-next { flex-direction: row-reverse; padding: 8px 8px 8px 16px; text-align: right; }
 .vr-adj:hover, .vr-adj:focus-visible { background-color: rgba(255, 255, 255, 0.08); }
-.vr-adj-thumb { width: 72px; flex: none; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #141416; }
+.vr-adj-thumb { width: 72px; flex: none; aspect-ratio: 16 / 9; border-radius: 14px; /* 22 outer − 8 padding: concentric */ overflow: hidden; background: #141416; }
 .vr-adj-thumb picture { display: contents; }
 .vr-adj-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vr-adj-text { min-width: 0; display: grid; gap: 2px; }
