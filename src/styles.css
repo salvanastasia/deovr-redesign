@@ -4152,3 +4152,5 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
 @media (prefers-reduced-motion: reduce) {
   .player-sheet, .player-backdrop { animation: none; }
 }
+/* video surfaces only preview on hover; they don't open anything */
+.card-media, .hero-t-screen, .vr-win { cursor: default; }

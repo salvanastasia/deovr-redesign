@@ -176,13 +176,13 @@ export function HomeHero({ items }: { items: Program[] }) {
             <img src={posterLarge(items[leaving.index].id)} alt="" />
           </span>
         ) : null}
-        <Link
+        {/* the screen itself opens nothing; Play below does */}
+        <div
           key={`in-${current.id}`}
-          to={hrefFor(current)}
-          state={watchState(current)}
           className={leaving ? "hero-t-screen is-in" : "hero-t-screen"}
           style={{ "--dir": dir } as CSSProperties}
-          aria-label={`Play ${current.title}`}
+          tabIndex={0}
+          aria-label={current.title}
           onAnimationEnd={(e) => e.target === e.currentTarget && setSettled(true)}
           {...hold}
         >
@@ -219,7 +219,7 @@ export function HomeHero({ items }: { items: Program[] }) {
           <span className="hero-x-dur hero-t-dur" aria-label={`Duration ${current.durationLabel}`}>
             {played.id === current.id && played.s >= 1 ? formatTime(current.durationSec - played.s) : current.durationLabel}
           </span>
-        </Link>
+        </div>
       </div>
 
       <div className="hero-t-foot">

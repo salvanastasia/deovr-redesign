@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { getChannel, hrefFor, watchState, type Program } from "../data";
+import { getChannel, type Program } from "../data";
 import { addToPlaylist, likedIds, toggleLiked } from "../library";
 import { previewFor, previewsAllowed } from "../previews";
 import { formatLabel } from "../format";
@@ -54,9 +54,9 @@ export function ProgramCard({
   const is360 = program.format.projection === "360°";
   return (
     <article className={["vcard", is360 ? "is-360" : "", preview ? "has-preview" : ""].filter(Boolean).join(" ")} ref={root}>
-      <Link
-        to={hrefFor(program)}
-        state={watchState(program)}
+      {/* tapping the video opens nothing: hover / focus plays its preview in place */}
+      <div
+        tabIndex={0}
         className={["card-media", loaded ? "is-loaded" : "", previewing ? "is-previewing" : "", playing ? "is-playing" : ""]
           .filter(Boolean)
           .join(" ")}
@@ -96,16 +96,14 @@ export function ProgramCard({
           {program.topPick ? <em>Top Pick</em> : null}
         </span>
         <span className="dur">{program.durationLabel}</span>
-      </Link>
+      </div>
       <div className="vcard-body">
         <Link to={`/channel/${program.channel}`} className="avatar" aria-hidden="true" tabIndex={-1}>
           <Avatar slug={program.channel} name={channel?.name ?? program.channel} />
         </Link>
         <div className="vcard-copy">
           <h3>
-            <Link to={hrefFor(program)} state={watchState(program)}>
-              {program.title}
-            </Link>
+            {program.title}
           </h3>
           <p className="vcard-meta">
             <Link to={`/channel/${program.channel}`} className="channel">
@@ -175,16 +173,13 @@ export function ProgramCard({
 export function ProgramRow({ program }: { program: Program }) {
   const channel = getChannel(program.channel);
   return (
-    <Link to={hrefFor(program)} state={watchState(program)} className="row">
+    <div className="row">
       <span className="row-index">{program.index}</span>
       <Poster program={program} className="row-field" sizes="92px" />
       <span className="row-title">{program.title}</span>
       <span className="hide-s">{channel?.name}</span>
       <span className="hide-s">{program.viewsLabel} views</span>
       <span className="row-time">{program.durationLabel}</span>
-      <span className="row-arrow" aria-hidden="true">
-        →
-      </span>
-    </Link>
+    </div>
   );
 }

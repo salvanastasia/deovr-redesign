@@ -222,7 +222,8 @@ export function VRCinema({
           <AmbienceTicks value={ambience} onChange={onAmbience} />
 
           {/* the window: the selected video, clean */}
-          <button type="button" className="vr-win" aria-label={current ? `${playLabel}: ${current.title}` : playLabel} onClick={() => current && onOpen(current)}>
+          {/* the window shows the video; tapping it opens nothing (Play in the bar does) */}
+          <div className="vr-win" aria-label={current?.title}>
             {layers.map((layer) => (
               <img key={layer.id} src={layer.src} alt="" />
             ))}
@@ -242,7 +243,7 @@ export function VRCinema({
                 }}
               />
             ) : null}
-          </button>
+          </div>
           {/* Get Premium, pinned to the window's top-left corner */}
           <Link className="vr-win-premium" to="/join" aria-label="Get Premium" title="Get Premium">
             <Glyph size={20}>
@@ -401,7 +402,7 @@ export function VRCinema({
                   aria-selected={i === index}
                   className={i === index ? "vr-win-card is-on" : "vr-win-card"}
                   style={{ "--i": Math.min(i, 8) } as CSSProperties}
-                  onClick={() => (i === index ? onOpen(p) : onIndex(i))}
+                  onClick={() => onIndex(i)}
                 >
                   <span className="vr-win-thumb">
                     <Poster program={p} sizes="140px" />

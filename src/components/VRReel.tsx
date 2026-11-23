@@ -225,10 +225,10 @@ export function VRReel({ items, index, onIndex, onOpen, reserveTop, reserveBotto
           const hit = ray.intersectObjects(meshes)[0]?.object;
           const program = hit?.userData.program as Program | undefined;
           if (!program) return;
-          const { items: all, index: i, onIndex: go, onOpen: open } = live.current;
+          // tapping a card only selects it; it never opens the video
+          const { items: all, onIndex: go } = live.current;
           const at = all.indexOf(program);
-          if (at === i) open(program);
-          else if (at >= 0) go(at);
+          if (at >= 0) go(at);
         }
       };
       const onLeave = () => pointer.set(-9, -9);
