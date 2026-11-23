@@ -26,7 +26,8 @@ export default function App() {
     <>
       {ready ? null : <Preloader onDone={() => setReady(true)} />}
       <Routes>
-        <Route path="vr" element={<VRPage />} />
+        {/* one route for /vr and /vr/cinematic, so switching view keeps the page (and hand tracking) alive */}
+        <Route path="vr/*" element={<VRPage />} />
         <Route element={<Shell />}>
           <Route index element={<Home view="for-you" />} />
           <Route path="videos/new" element={<Home view="new" />} />

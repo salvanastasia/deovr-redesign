@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { SearchOverlay } from "../components/SearchOverlay";
 import { VRCinema } from "../components/VRCinema";
@@ -92,11 +92,23 @@ export function VRPage() {
   const [hand, setHand] = useState<Hand>("off");
   const [level, setLevel] = useState(0);
   const [pulse, setPulse] = useState<{ dir: 1 | -1; n: number } | null>(null);
-  const [view, setView] = useState<"reel" | "cinema">("reel");
+  // the view lives in the URL: /vr is the reel, /vr/cinematic the cinematic view
+  const location = useLocation();
+  const view: "reel" | "cinema" = /\/vr\/cinematic\/?$/.test(location.pathname) ? "cinema" : "reel";
+  const routeRef = useRef({ view, search: location.search });
+  routeRef.current = { view, search: location.search };
+  const setView = useCallback(
+    (next: "reel" | "cinema" | ((v: "reel" | "cinema") => "reel" | "cinema")) => {
+      const cur = routeRef.current.view;
+      const target = typeof next === "function" ? next(cur) : next;
+      if (target !== cur) navigate((target === "cinema" ? "/vr/cinematic" : "/vr") + routeRef.current.search);
+    },
+    [navigate],
+  );
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
   const [handMode, setHandMode] = useState<"pose" | "motion" | null>(null);
   const flash = useCallback((text: string) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1 })), []);
-  const toggleView = useCallback(() => setView((v) => (v === "reel" ? "cinema" : "reel")), []);
+  const toggleView = useCallback(() => setView((v) => (v === "reel" ? "cinema" : "reel")), [setView]);
   const rootRef = useRef<HTMLDivElement>(null);
   // reserve exactly the space the ornaments take, so the reel never slides under them
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -208,7 +220,7 @@ export function VRPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [search, view, index, go, open, current, nudgeAmbience, nudgeDepth]);
+  }, [search, view, index, go, open, current, nudgeAmbience, nudgeDepth, setView]);
 
   // hand control: only after the person turns it on; frames never leave the device
   const indexRef = useRef(index);
@@ -275,7 +287,7 @@ export function VRPage() {
       dead = true;
       stop();
     };
-  }, [hand, go, flash, nudgeAmbience, setDepthClamped, showHud]);
+  }, [hand, go, flash, nudgeAmbience, setDepthClamped, showHud, setView]);
   useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), []);
 
   const toggleHand = async () => {
