@@ -2373,13 +2373,16 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
 }
 @keyframes vr-pulse { from { opacity: 1; } to { opacity: 0; } }
 
+/* top centre, above everything: the taller player panel now fills the bottom of the view */
 .vr-hint {
   position: absolute;
-  left: 50%;
-  bottom: 214px;
-  translate: -50% 0;
-  max-width: min(560px, calc(100% - 48px));
-  margin: 0;
+  z-index: 12;
+  top: 22px;
+  left: 0;
+  right: 0;
+  width: fit-content;
+  max-width: min(620px, calc(100% - 240px));
+  margin: 0 auto;
   padding: 14px 22px;
   border-radius: 24px;
   font-size: 16px;
@@ -2676,7 +2679,7 @@ html.is-booting .dock-trigger .dock-dots-ring { visibility: hidden; animation-pl
   .vr-seg-item { min-width: 60px; padding: 0 12px; }
   .vr-hand > span:last-child { display: none; }
   .vr-hand { padding: 0 14px; }
-  .vr-hint { bottom: 316px; }
+  .vr-hint { top: 88px; max-width: calc(100% - 32px); }
   .vr-hud-label { display: none; }
   .vr-win-wrap { top: 50%; width: calc(100vw - 24px); grid-template-columns: 1fr; gap: 14px; }
   .vr-win { border-radius: 26px; }
@@ -3794,7 +3797,8 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
 .vrp-track { cursor: pointer; }
 .vrp-track:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: 4px; border-radius: 8px; }
 .vrp-segs { position: relative; height: 22px; display: flex; align-items: center; gap: 3px; pointer-events: none; }
-.vrp-peak { position: absolute; top: 0; left: var(--at); width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.7); pointer-events: none; }
+/* highlight dots sit on the progress bar itself (bar centre: 22 px padding + 11 px), not on the curve */
+.vrp-peak { position: absolute; z-index: 1; top: 33px; left: var(--at); width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(20, 20, 24, 0.85), 0 0 8px rgba(255, 255, 255, 0.6); pointer-events: none; }
 .vrp-seg {
   height: 8px;
   border-radius: 3px;
@@ -3883,10 +3887,9 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
   gap: 6px;
   animation: search-rise 300ms var(--spring) both;
 }
-.vrp-info { left: 0; width: 320px; }
+.vrp-info { left: 0; width: 320px; background: rgba(30, 30, 34, 0.82); -webkit-backdrop-filter: blur(64px) saturate(1.7); backdrop-filter: blur(64px) saturate(1.7); }
 .vrp-info strong { font-size: 15px; font-weight: 600; line-height: 1.3; }
 .vrp-info span { font-size: 13px; color: rgba(255, 255, 255, 0.7); }
-.vrp-link { margin-top: 4px; font-size: 13px; color: #fff; }
 .vrp-proj { right: 0; width: 180px; }
 .vrp-pop-kicker { margin: 0 6px 4px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); }
 .vrp-choice { height: 44px; padding: 0 14px; border-radius: 12px; text-align: left; color: rgba(255, 255, 255, 0.86); font-size: 15px; transition: background-color 160ms ease; }
@@ -4115,3 +4118,37 @@ html.is-dock-compact .feed-float { opacity: 1; transform: none; pointer-events: 
 .vrp-status { gap: 2px; }
 .vrp-status > span:first-child:not(:last-child) { border-radius: 20px 6px 6px 20px; }
 .vrp-status > span:last-child:not(:first-child) { border-radius: 6px 20px 20px 6px; }
+
+/* ---------- in-page player: opens over the current page (site and /vr) ---------- */
+.player-overlay { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; }
+.player-backdrop { position: absolute; inset: 0; background: rgba(4, 4, 6, 0.72); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); animation: tour-in 320ms ease both; }
+.player-sheet {
+  position: relative;
+  width: min(1100px, 100%);
+  max-height: calc(100svh - 48px);
+  overflow: auto;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 28px;
+  background: rgba(22, 22, 24, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 100px -30px rgba(0, 0, 0, 0.9);
+  animation: player-in 480ms var(--spring) both;
+}
+@keyframes player-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+.player-head { display: flex; align-items: center; gap: 12px; padding: 2px 2px 0 6px; }
+.player-title { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.player-title strong { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-title small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-close { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: var(--ink); transition: background-color 160ms ease, transform 300ms var(--spring); }
+.player-close:hover { background: rgba(255, 255, 255, 0.16); }
+.player-close:active { transform: scale(0.94); }
+.player-sheet .pvr-sheet { right: 0; left: auto; }
+@media (max-width: 720px) {
+  .player-overlay { padding: 0; align-items: end; }
+  .player-sheet { border-radius: 24px 24px 0 0; max-height: 100svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-sheet, .player-backdrop { animation: none; }
+}

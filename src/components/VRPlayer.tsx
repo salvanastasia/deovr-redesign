@@ -156,9 +156,6 @@ export function VRPlayer({
                 {current.format.stereo ? " · 3D" : ""}
                 {current.format.resolution ? ` · ${current.format.resolution}` : ""}
               </span>
-              <Link to={hrefFor(current)} className="vrp-link">
-                Open video page →
-              </Link>
             </div>
           ) : null}
         </div>
