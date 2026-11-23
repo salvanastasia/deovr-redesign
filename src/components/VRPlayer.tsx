@@ -1,14 +1,16 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { getChannel, hrefFor, type Program } from "../data";
-import { formatTime, parseCount } from "../format";
+import { formatTime } from "../format";
+import { chaptersOf, curveFor, peaksOf } from "../moments";
 import { addToPlaylist, likedIds, playlistIds, toggleLiked } from "../library";
 import { Poster } from "./Media";
 
 /*
  * Default /vr controls, laid out like the DeoVR player: a row of info and actions above a glass
- * panel; inside it a "timeline" of the current list (one segment per video, popularity drawn as a
- * heat line above, hover to preview, click to jump), then the transport (previous · play · next)
+ * panel; inside it the current video's timeline (chapters,
+ * most-watched curve with its peaks above, hover to preview a moment, click to pick the start),
+ * then the transport (previous · play · next)
  * with ambience on the left and view tools on the right; below, back and the clock/battery.
  * Nothing here pretends to play a video: every control acts on browsing.
  */
@@ -54,13 +56,9 @@ function useBattery() {
   return battery;
 }
 
-/** smooth "heat" line over the list: each video's views, normalised */
-function heatPath(items: Program[]) {
-  if (items.length < 2) return "";
-  const v = items.map((p) => Math.log10(1 + parseCount(p.viewsLabel)));
-  const max = Math.max(...v) || 1;
-  const min = Math.min(...v);
-  const pts = v.map((x, i) => [(i / (v.length - 1)) * 100, 22 - ((x - min) / (max - min || 1)) * 18] as const);
+/** smooth area under the "most watched" curve, in a 100×24 box */
+function areaPath(curve: number[]) {
+  const pts = curve.map((v, i) => [(i / (curve.length - 1)) * 100, 23 - v * 20] as const);
   let d = `M0 24 L${pts[0][0]} ${pts[0][1]}`;
   for (let i = 1; i < pts.length; i++) {
     const [x0, y0] = pts[i - 1];
@@ -88,7 +86,7 @@ export function VRPlayer({
   items: Program[];
   index: number;
   onIndex: (i: number) => void;
-  onOpen: (p: Program) => void;
+  onOpen: (p: Program, at?: number) => void;
   playLabel: string;
   ambience: number;
   onAmbience: (v: number) => void;
@@ -100,7 +98,9 @@ export function VRPlayer({
 }) {
   const current = items[index];
   const n = items.length;
+  // timeline of the current video: hover position and chosen start, as fractions of its length
   const [hover, setHover] = useState<number | null>(null);
+  const [at, setAt] = useState({ id: "", f: 0 });
   const [info, setInfo] = useState(false);
   const [settings, setSettings] = useState(false);
   const [liked, setLiked] = useState<string[]>(likedIds);
@@ -119,9 +119,16 @@ export function VRPlayer({
   const channel = getChannel(current.channel)?.name ?? current.channel;
   const isLiked = liked.includes(current.id);
   const isSaved = saved.includes(current.id);
-  const total = items.reduce((s, p) => s + p.durationSec, 0);
-  const shown = hover ?? index;
   const resolution = current.format.resolution ?? "4K";
+  const curve = curveFor(current);
+  const peaks = peaksOf(curve);
+  const chapters = chaptersOf(current);
+  const start = at.id === current.id ? at.f : 0;
+  const chapterAt = (f: number) => [...chapters].reverse().find((c) => f >= c.start) ?? chapters[0];
+  const fracAt = (clientX: number, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+  };
 
   return (
     <div className="vrp">
@@ -203,40 +210,55 @@ export function VRPlayer({
       {/* the panel */}
       <div className="vrp-panel">
         <div className="vrp-times">
-          <span>
-            {String(shown + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
-          </span>
-          <span>{formatTime(total)}</span>
+          <span>{formatTime((hover ?? start) * current.durationSec)}</span>
+          <span>{current.durationLabel}</span>
         </div>
 
-        <div className="vrp-track" onPointerLeave={() => setHover(null)}>
+        {/* the current video: chapters, the most-watched curve with its peaks, hover to preview a
+            moment, click to choose where Play starts */}
+        <div
+          className="vrp-track"
+          onPointerMove={(e) => setHover(fracAt(e.clientX, e.currentTarget))}
+          onPointerLeave={() => setHover(null)}
+          onClick={(e) => setAt({ id: current.id, f: fracAt(e.clientX, e.currentTarget) })}
+          role="slider"
+          tabIndex={0}
+          aria-label="Start position"
+          aria-valuemin={0}
+          aria-valuemax={current.durationSec}
+          aria-valuenow={Math.round(start * current.durationSec)}
+          aria-valuetext={formatTime(start * current.durationSec)}
+          onKeyDown={(e) => {
+            const step = 10 / Math.max(1, current.durationSec);
+            if (e.key === "ArrowRight") setAt({ id: current.id, f: Math.min(1, start + step) });
+            else if (e.key === "ArrowLeft") setAt({ id: current.id, f: Math.max(0, start - step) });
+            else return;
+            e.preventDefault();
+          }}
+        >
           <svg className="vrp-heat" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
-            <path d={heatPath(items)} />
+            <path d={areaPath(curve)} />
           </svg>
-          <div className="vrp-segs" role="listbox" aria-label="Videos in this list">
-            {items.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                role="option"
-                aria-selected={i === index}
-                aria-label={p.title}
-                className={i < index ? "vrp-seg is-past" : i === index ? "vrp-seg is-now" : "vrp-seg"}
-                onPointerEnter={() => setHover(i)}
-                onFocus={() => setHover(i)}
-                onBlur={() => setHover(null)}
-                onClick={() => onIndex(i)}
-              />
-            ))}
-            <span className="vrp-knob" style={{ "--at": `${((index + 0.5) / n) * 100}%` } as CSSProperties} aria-hidden="true" />
+          {peaks.map((f) => (
+            <span key={f} className="vrp-peak" style={{ "--at": `${f * 100}%` } as CSSProperties} title={`Highlight at ${formatTime(f * current.durationSec)}`} />
+          ))}
+          <div className="vrp-segs" aria-hidden="true">
+            {chapters.map((c, i) => {
+              const end = chapters[i + 1]?.start ?? 1;
+              const fill = Math.min(1, Math.max(0, (start - c.start) / (end - c.start)));
+              return (
+                <span key={c.label} className="vrp-seg" style={{ flex: end - c.start, "--fill": `${fill * 100}%` } as CSSProperties} />
+              );
+            })}
+            <span className="vrp-knob" style={{ "--at": `${start * 100}%` } as CSSProperties} />
           </div>
-          {hover != null && items[hover] ? (
-            <div className="vrp-preview" style={{ "--at": `${((hover + 0.5) / n) * 100}%` } as CSSProperties} aria-hidden="true">
+          {hover != null ? (
+            <div className="vrp-preview" style={{ "--at": `${hover * 100}%` } as CSSProperties} aria-hidden="true">
               <span className="vrp-preview-thumb">
-                <Poster program={items[hover]} sizes="200px" />
-                <span className="vrp-preview-dur">{items[hover].durationLabel}</span>
+                <Poster program={current} sizes="200px" />
+                <span className="vrp-preview-dur">{formatTime(hover * current.durationSec)}</span>
               </span>
-              <span className="vrp-preview-label">{items[hover].title}</span>
+              <span className="vrp-preview-label">{chapterAt(hover).label}</span>
             </div>
           ) : null}
         </div>
@@ -265,7 +287,7 @@ export function VRPlayer({
                 <path d="M18 6v12l-8.5-6z M6 6v12" />
               </Glyph>
             </button>
-            <button type="button" className="vrp-play" aria-label={`${playLabel}: ${current.title}`} onClick={() => onOpen(current)}>
+            <button type="button" className="vrp-play" aria-label={`${playLabel}: ${current.title}${start ? ` from ${formatTime(start * current.durationSec)}` : ""}`} onClick={() => onOpen(current, start * current.durationSec)}>
               <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
                 <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
               </svg>

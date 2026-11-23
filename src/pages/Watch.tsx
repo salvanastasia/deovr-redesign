@@ -31,8 +31,9 @@ export function Watch({ mode }: { mode: "work" | "live" }) {
   if (mode === "work" && program.live) return <Navigate to={`/diretta/${program.id}`} replace />;
   if (mode === "live" && !program.live) return <Navigate to={hrefFor(program)} replace />;
 
-  const navState = location.state as { autoplay?: boolean; resume?: boolean; mode?: "desktop" | "vr" } | null;
-  const startAt = saved?.id === program.id && (navState?.resume || !navState?.autoplay) ? saved.time : 0;
+  const navState = location.state as { autoplay?: boolean; resume?: boolean; mode?: "desktop" | "vr"; at?: number } | null;
+  // an explicit start (e.g. a moment picked on the /vr timeline) wins over the saved resume point
+  const startAt = navState?.at ? navState.at : saved?.id === program.id && (navState?.resume || !navState?.autoplay) ? saved.time : 0;
   const autoplay = Boolean(program.live || navState?.autoplay);
   const channel = getChannel(program.channel);
   const related = relatedTo(program);
