@@ -41,10 +41,13 @@ const MODEL =
   "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
 const FACE_MODEL =
   "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
-const WINDOW_MS = 420;
-const MIN_TRAVEL = 0.3;
-const FIST_FRAMES = 6; // ~200 ms held, so a passing motion doesn't trigger it
-const COOLDOWN_MS = 1100;
+const WINDOW_MS = 520; // a natural sweep, not a flick
+const MIN_TRAVEL = 0.2; // a fifth of the camera's width
+const FIST_FRAMES = 5; // ~170 ms held, so a passing motion doesn't trigger it
+const FIST_SCORE = 0.5;
+const COOLDOWN_MS = 1000;
+// labels the recogniser often reports for a moving open hand (motion blur): don't break a swipe
+const SWEEP_OK = new Set(["Open_Palm", "None", "Pointing_Up", "Thumb_Up", "Thumb_Down", "ILoveYou"]);
 
 type Recognizer = {
   recognizeForVideo: (
@@ -102,7 +105,7 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
   }
   h.onMode?.("pose");
 
-  const track: { t: number; x: number; y: number }[] = [];
+  const track: { t: number; x: number; rx: number; y: number; fx: number | null }[] = [];
   let fistRun = 0;
   let armed = true; // the hand must open again before another fist counts
   let coolUntil = 0;
@@ -214,7 +217,7 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
     }
     endAmbience();
 
-    const fist = gesture?.categoryName === "Closed_Fist" && gesture.score > 0.6;
+    const fist = gesture?.categoryName === "Closed_Fist" && gesture.score > FIST_SCORE;
     if (fist) {
       endPush();
       fistRun++;
@@ -228,8 +231,9 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
     }
     fistRun = 0;
     if (gesture?.categoryName === "Open_Palm" || gesture?.categoryName === "None") armed = true;
-    // swipes only with an open hand, so pointing or other shapes don't change the video
-    if (gesture && gesture.categoryName !== "Open_Palm" && gesture.categoryName !== "None") {
+    // a sweep survives the odd mislabelled frame (blur makes an open hand read as "pointing");
+    // only deliberate shapes (fist, ✌️, pinch — handled above) stop it
+    if (gesture && !SWEEP_OK.has(gesture.categoryName)) {
       track.length = 0;
       endPush();
       return;
@@ -244,7 +248,9 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
       const drift = Math.hypot(c.x - push.x0, c.y - push.y0);
       const change = size / push.s0;
       if (!push.active) {
-        if (drift > 0.12 || now - push.at > 900) {
+        // a sweep in progress is never a push
+        const sweeping = track.length >= 2 && Math.abs(track[track.length - 1].x - track[0].x) > 0.06;
+        if (sweeping || drift > 0.1 || now - push.at > 900) {
           // moved sideways or nothing happened for a while: take a fresh baseline
           push = { s0: size, x0: c.x, y0: c.y, at: now, active: false };
         } else if (Math.abs(change - 1) > 0.14) {
@@ -264,15 +270,26 @@ export async function startHandTracker(video: HTMLVideoElement, h: HandHandlers)
 
     // palm centre (middle-finger knuckle) drives the swipe, measured against the face so that
     // leaning or swaying the whole body cancels out and only the hand's own sweep counts
+    // smoothed (the landmarks jitter frame to frame); the face is stored per sample and only
+    // subtracted when it was seen at both ends, so a face appearing/disappearing can't fake a sweep
     const palm = hand[9] ?? hand[0];
-    const anchor = faceX !== null && now - faceAt < 400 ? faceX : 0;
-    track.push({ t: now, x: palm.x - anchor, y: palm.y });
+    const prev = track[track.length - 1];
+    const px = prev ? prev.rx * 0.4 + palm.x * 0.6 : palm.x;
+    const py = prev ? prev.y * 0.4 + palm.y * 0.6 : palm.y;
+    const fx = faceX !== null && now - faceAt < 300 ? faceX : null;
+    track.push({ t: now, x: px, rx: px, y: py, fx });
     while (track.length && now - track[0].t > WINDOW_MS) track.shift();
     if (now > coolUntil && track.length >= 4) {
-      const dx = track[track.length - 1].x - track[0].x;
-      const dy = track[track.length - 1].y - track[0].y;
-      // mostly horizontal, and far enough
-      if (Math.abs(dx) > MIN_TRAVEL && Math.abs(dy) < Math.abs(dx) * 0.5) {
+      const a = track[0];
+      const b = track[track.length - 1];
+      const body = a.fx !== null && b.fx !== null ? b.fx - a.fx : 0;
+      const dx = b.rx - a.rx - body;
+      const dy = b.y - a.y;
+      // mostly horizontal, far enough, and moving the same way most of the time (not a wobble)
+      let same = 0;
+      for (let k = 1; k < track.length; k++) if (Math.sign(track[k].rx - track[k - 1].rx) === Math.sign(dx)) same++;
+      const steady = same >= (track.length - 1) * 0.6;
+      if (Math.abs(dx) > MIN_TRAVEL && Math.abs(dy) < Math.abs(dx) * 0.6 && steady) {
         // the camera image isn't mirrored: a hand travelling right → left (viewer's view)
         // increases x in the image → next video; left → right → previous
         h.onSwipe(dx > 0 ? 1 : -1);
