@@ -5,6 +5,7 @@ import { SearchOverlay } from "../components/SearchOverlay";
 import { VRCinema } from "../components/VRCinema";
 import { VRHud } from "../components/VRHud";
 import { VRPlayer } from "../components/VRPlayer";
+import { VRTour } from "../components/VRTour";
 import { VRReel } from "../components/VRReel";
 import { ageDays, hrefFor, programs, videosIn, watchState, type Program } from "../data";
 import { startHandTracker } from "../handTracker";
@@ -181,7 +182,7 @@ export function VRPage() {
   const items = useMemo(() => listFor(tab, optics), [tab, optics]);
   const current = items[Math.min(index, items.length - 1)];
   const go = useCallback((i: number) => setIndex(Math.max(0, Math.min(items.length - 1, i))), [items.length]);
-  const open = useCallback((p: Program) => navigate(hrefFor(p), { state: watchState(p) }), [navigate]);
+  const open = useCallback((p: Program, at?: number) => navigate(hrefFor(p), { state: { ...watchState(p), at } }), [navigate]);
 
   // keyboard: arrows move, Enter plays, Esc closes search
   useEffect(() => {
@@ -338,7 +339,7 @@ export function VRPage() {
       />
 
       <header className="vr-top">
-        <span className="vr-ornament vr-brand">
+        <span className="vr-brand">
           <Logo className="vr-logo" />
         </span>
       </header>
@@ -417,6 +418,7 @@ export function VRPage() {
         />
       </div>
 
+      {view === "reel" ? <VRTour /> : null}
       {search ? <SearchOverlay query={query} onQuery={setQuery} onClose={() => setSearch(false)} /> : null}
     </div>
   );
