@@ -6,6 +6,7 @@ import { VRCinema } from "../components/VRCinema";
 import { VRHud } from "../components/VRHud";
 import { VRPlayer } from "../components/VRPlayer";
 import { VRTour } from "../components/VRTour";
+import { PlayerOverlay } from "../components/PlayerOverlay";
 import { VRReel } from "../components/VRReel";
 import { ageDays, hrefFor, programs, videosIn, watchState, type Program } from "../data";
 import { startHandTracker } from "../handTracker";
@@ -419,6 +420,7 @@ export function VRPage() {
       </div>
 
       {view === "reel" ? <VRTour /> : null}
+      <PlayerOverlay />
       {search ? <SearchOverlay query={query} onQuery={setQuery} onClose={() => setSearch(false)} /> : null}
     </div>
   );

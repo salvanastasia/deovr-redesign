@@ -1,4 +1,5 @@
 import { MoodOrb } from "./MoodOrb";
+import { PlayerOverlay } from "./PlayerOverlay";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { Dock } from "./Dock";
@@ -88,6 +89,7 @@ export function Shell() {
         <Footer />
       </div>
       <MoodOrb />
+      <PlayerOverlay />
       {search && vr ? <SearchOverlay query={query} onQuery={setQuery} onClose={closeSearch} /> : null}
     </div>
   );

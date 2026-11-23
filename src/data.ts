@@ -259,8 +259,9 @@ export function opticsLabel(optics: OpticsKind) {
   return `${optics}°`;
 }
 
+/** a video link opens the player over the current page (search only, so the path stays) */
 export function hrefFor(program: Program) {
-  return `/watch/${program.id}`;
+  return `?play=${encodeURIComponent(program.id)}`;
 }
 
 export function watchState(program: Program, mode?: "desktop" | "vr") {

@@ -18,7 +18,7 @@ import {
   Saved,
 } from "./pages/Sections";
 import { VRPage } from "./pages/VR";
-import { Watch } from "./pages/Watch";
+import { PlayRedirect } from "./components/PlayerOverlay";
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -56,10 +56,10 @@ export default function App() {
           <Route path="terms-of-service" element={<Plain title="Terms of Service" kicker="Legal" />} />
           <Route path="acceptable-use-policy" element={<Plain title="Acceptable Use Policy" kicker="Legal" />} />
           <Route path="contest-terms" element={<Plain title="Contest Terms" kicker="Legal" />} />
-          <Route path="watch/:id" element={<Watch mode="work" />} />
+          <Route path="watch/:id" element={<PlayRedirect />} />
           <Route path="indice/:kind" element={<Browse />} />
-          <Route path="guarda/:id" element={<Watch mode="work" />} />
-          <Route path="diretta/:id" element={<Watch mode="live" />} />
+          <Route path="guarda/:id" element={<PlayRedirect />} />
+          <Route path="diretta/:id" element={<PlayRedirect />} />
           <Route path="notizie/:id" element={<Article />} />
           <Route path="ottica" element={<OpticsPage />} />
           <Route path="*" element={<Missing />} />
