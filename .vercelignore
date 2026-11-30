@@ -1,0 +1,7 @@
+# never upload local secrets (Pixabay key etc.); the example file is fine
+.env*
+!.env.example
+# unused artwork (~10 MB)
+public/top-creators
+# built on Vercel
+dist
