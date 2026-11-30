@@ -115,15 +115,43 @@ async function search(query) {
 
 
 if (store) mkdirSync(new URL("../public/previews/", import.meta.url), { recursive: true });
-const used = new Map(); // query -> next index, so siblings get different clips
-const out = {};
+// stable picks: a video keeps the clip it already has while that clip is still offered, so a rerun
+// doesn't reshuffle every cover. No clip is ever used twice, even across queries (different topics
+// can return the same clip).
+let previous = {};
+try {
+  previous = JSON.parse(readFileSync(outFile, "utf8"));
+} catch {
+  /* first run */
+}
+const pools = new Map();
 for (const v of videos) {
   const query = topics.find(([re]) => re.test(v.title))?.[1] ?? fallback;
-  const clips = await search(query);
-  if (!clips.length) continue;
-  const i = used.get(query) ?? 0;
-  used.set(query, i + 1);
-  const clip = { query, ...clips[i % clips.length] };
+  pools.set(v.id, { query, clips: await search(query) });
+}
+const taken = new Set();
+const picks = new Map();
+for (const v of videos) {
+  const { clips } = pools.get(v.id);
+  const kept = clips.find((c) => c.remoteId === previous[v.id]?.remoteId);
+  if (kept && !taken.has(kept.remoteId)) {
+    picks.set(v.id, kept);
+    taken.add(kept.remoteId);
+  }
+}
+const out = {};
+for (const v of videos) {
+  const { query, clips } = pools.get(v.id);
+  let chosen = picks.get(v.id);
+  if (!chosen) {
+    chosen = clips.find((c) => !taken.has(c.remoteId));
+    if (!chosen) {
+      console.warn(`${v.id}  no unused clip for "${query}", skipped`);
+      continue;
+    }
+    taken.add(chosen.remoteId);
+  }
+  const clip = { query, ...chosen };
   if (store) {
     const file = new URL(`../public/previews/${v.id}.mp4`, import.meta.url);
     const res = await fetch(clip.mp4);
@@ -150,17 +178,22 @@ for (const [id, clip] of Object.entries(out)) {
   }
   keep.add(`${base}.jpg`);
   const cover = { jpg: `/posters/${base}.jpg`, width: 1280, height: 720 };
-  if (hasCwebp) {
-    for (const [suffix, w] of [["", 1280], ["-640", 640]]) {
-      const webp = new URL(`${base}${suffix}.webp`, postersDir);
-      if (!existsSync(webp)) {
-        const args = ["-quiet", "-q", "80", "-m", "6", ...(w ? ["-resize", String(w), "0"] : []), fileURLToPath(jpg), "-o", fileURLToPath(webp)];
-        if (spawnSync("cwebp", args).status !== 0) throw new Error(`cwebp failed for ${base}`);
-      }
-      keep.add(`${base}${suffix}.webp`);
+  // WebP versions: made with cwebp when it's installed; without it, existing ones are kept (never deleted)
+  let webpOk = true;
+  for (const [suffix, w] of [["", 1280], ["-640", 640]]) {
+    const webp = new URL(`${base}${suffix}.webp`, postersDir);
+    if (!existsSync(webp) && hasCwebp) {
+      const args = ["-quiet", "-q", "80", "-m", "6", ...(w ? ["-resize", String(w), "0"] : []), fileURLToPath(jpg), "-o", fileURLToPath(webp)];
+      if (spawnSync("cwebp", args).status !== 0) throw new Error(`cwebp failed for ${base}`);
     }
+    if (existsSync(webp)) keep.add(`${base}${suffix}.webp`);
+    else webpOk = false;
+  }
+  if (webpOk) {
     cover.webp = `/posters/${base}.webp`;
     cover.webp640 = `/posters/${base}-640.webp`;
+  } else {
+    console.warn(`${id}  no WebP cover (install cwebp to make one), JPEG only`);
   }
   clip.cover = cover;
 }
