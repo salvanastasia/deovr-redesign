@@ -20,6 +20,7 @@ declare module "three" {
     userData: Record<string, unknown>;
     rotation: { x: number; y: number; z: number };
     add(...objects: Object3D[]): this;
+    lookAt(x: number, y: number, z: number): void;
     remove(...objects: Object3D[]): this;
   }
   export class Camera extends Object3D {}
@@ -32,6 +33,7 @@ declare module "three" {
   export class PerspectiveCamera extends Camera {
     constructor(fov?: number, aspect?: number, near?: number, far?: number);
     aspect: number;
+    fov: number;
     updateProjectionMatrix(): void;
   }
   export class BufferGeometry {
@@ -42,7 +44,15 @@ declare module "three" {
     constructor(width?: number, height?: number);
   }
   export class SphereGeometry extends BufferGeometry {
-    constructor(radius?: number, widthSegments?: number, heightSegments?: number);
+    constructor(
+      radius?: number,
+      widthSegments?: number,
+      heightSegments?: number,
+      phiStart?: number,
+      phiLength?: number,
+      thetaStart?: number,
+      thetaLength?: number,
+    );
   }
   export class CylinderGeometry extends BufferGeometry {
     constructor(
@@ -73,6 +83,9 @@ declare module "three" {
     needsUpdate: boolean;
     dispose(): void;
   }
+  export class VideoTexture extends Texture {
+    constructor(video: HTMLVideoElement);
+  }
   export class TextureLoader {
     load(url: string, onLoad?: (texture: Texture) => void, onProgress?: unknown, onError?: (err: unknown) => void): Texture;
   }
@@ -91,8 +104,8 @@ declare module "three" {
     intersectObjects(objects: Object3D[], recursive?: boolean): { object: Object3D }[];
   }
   export class MeshBasicMaterial extends Material {
-    constructor(parameters?: { map?: CanvasTexture; side?: number });
-    map: CanvasTexture | null;
+    constructor(parameters?: { map?: CanvasTexture | Texture; side?: number });
+    map: CanvasTexture | Texture | null;
   }
   export class Mesh extends Object3D {
     constructor(geometry: BufferGeometry, material: Material);
@@ -122,4 +135,5 @@ declare module "three" {
   }
   export const SRGBColorSpace: string;
   export const BackSide: number;
+  export const DoubleSide: number;
 }

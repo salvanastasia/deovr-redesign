@@ -11,9 +11,11 @@ import { PlayInVR } from "./PlayInVR";
 export function ProgramCard({
   program,
   onHide,
+  editorialAvatar = false,
 }: {
   program: Program;
   onHide?: (id: string) => void;
+  editorialAvatar?: boolean;
 }) {
   const channel = getChannel(program.channel);
   const [menu, setMenu] = useState(false);
@@ -96,10 +98,14 @@ export function ProgramCard({
           {program.premium ? <em className="is-premium">Premium</em> : program.topPick ? <em>Top Pick</em> : null}
         </span>
         <span className="dur">{program.durationLabel}</span>
+        {/* bottom left: straight to the headset (or the Connect VR card when none is paired) */}
+        <span className="card-vr">
+          <PlayInVR program={program} />
+        </span>
       </div>
       <div className="vcard-body">
         <Link to={`/channel/${program.channel}`} className="avatar" aria-hidden="true" tabIndex={-1}>
-          <Avatar slug={program.channel} name={channel?.name ?? program.channel} />
+          <Avatar slug={program.channel} name={channel?.name ?? program.channel} editorial={editorialAvatar} />
         </Link>
         <div className="vcard-copy">
           <h3 title={program.title}>{program.title}</h3>

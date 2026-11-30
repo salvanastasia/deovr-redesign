@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { hrefFor, watchState, type Program } from "../data";
 import { sendToHeadset } from "../headset";
+import { VrIcon } from "./Icons";
 import { useHeadsetSupport } from "../hooks";
+import { askToConnect, canConnectHere } from "../vrConnect";
+import { readVrDevice } from "../vrDevice";
 
 type State = "idle" | "sending" | "launched" | "unpaired" | "failed";
 
@@ -23,6 +26,7 @@ export function PlayInVR({ program, className = "", role }: { program: Program; 
   const [copied, setCopied] = useState(false);
   const xr = useHeadsetSupport() === "ready";
   const root = useRef<HTMLSpanElement>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (state !== "launched") return;
@@ -46,6 +50,16 @@ export function PlayInVR({ program, className = "", role }: { program: Program; 
 
   const send = async () => {
     if (state === "sending") return;
+    // a headset is connected (Connect VR): play here, in the player's VR mode
+    if (readVrDevice()) {
+      navigate(hrefFor(program), { state: watchState(program, "vr") });
+      return;
+    }
+    // none: open the Connect VR card (top right), which comes back to this video once paired
+    if (canConnectHere()) {
+      askToConnect(program.id);
+      return;
+    }
     setState("sending");
     setState(await sendToHeadset(program));
   };
@@ -71,11 +85,7 @@ export function PlayInVR({ program, className = "", role }: { program: Program; 
           ) : state === "sending" ? (
             <span className="pvr-spin" />
           ) : (
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3.5 9.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-3.2l-1.6-2.4a1 1 0 0 0-1.7 0L10.4 16.5H5.5a2 2 0 0 1-2-2z" />
-              <circle cx="8" cy="12" r="1.4" />
-              <circle cx="16" cy="12" r="1.4" />
-            </svg>
+            <VrIcon size={16} />
           )}
         </span>
         {label[state]}

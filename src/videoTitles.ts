@@ -1,0 +1,45 @@
+/*
+ * Editorial titles for the video cards, player and search results: written by hand per video, in
+ * English and title case, one clear phrase instead of the uploader's tag-heavy title. The hero
+ * uses the shorter shortTitles.ts; search also keeps matching the raw title. A video without an
+ * entry falls back to the automatic clean-up in titles.ts.
+ */
+export const videoTitles: Record<string, string> = {
+  "9a61ml": "Vietnam, Part 3: Magical Hoi An",
+  si2fe2: "Flying over the Volcanoes of Kirishima, Japan",
+  e8gkgd: "Finding the Friday Market",
+  j4wp4s: "Vlog 28: Hiking Greece's Mountain of the Gods",
+  obdt5m: "On the Cliffs of Uluwatu Temple, Bali",
+  blb7mc: "Driving Through Rural Japan in an MX-5",
+  gzfxdh: "Norway vs Senegal: All 5 Goals from the Front Row",
+  "3a0m9i": "Haedong Yonggungsa: Busan's Temple by the Sea",
+  v664mx: "Kayaking Iceland's Glacier Lagoon",
+  "6h5j7u": "A Sprite Looking for a Home",
+  v4szjs: "Tokyo's Oedo Kassui Autumn Parade",
+  y8x4pc: "Marckolsheim Rhine Lock: 13 Metres Between Two Worlds",
+  "36th82": "Glamourexia, a Short Film by John Paul DeFazio",
+  "21w4zb": "Whisper, a Short Film by Barış Özaltaş",
+  y92hjw: "A Doctor Enters His Patient's Nightmare",
+  ikpz0i: "Hunger",
+  "95dej1": "The One Who Watches, by Leighanne Fernandes",
+  ir9hto: "Eren: The Last Seed",
+  aryt5c: "Roaring Falls: The Power of the Yellow River",
+  clc8lx: "Life on the Cliff Edge: Iceland's Puffin Island",
+  q56dpw: "Ringside: Too Close to the Kickboxing Fight",
+  peyrat: "Misty Mountains: Walking Through the Clouds",
+  y2yde2: "Iceland Showreel: Northern Lights and Wildlife",
+  mofhr0: "Breathe: Born at 27 Weeks, a VR Documentary",
+  "1fles9": "Exploring Positano on the Amalfi Coast",
+  s4997e: "The Moon",
+  ebh7e0: "First Friday in the Las Vegas Arts District",
+  thw5n3: "Sailing into Alaska's Hubbard Glacier",
+  yr45t4: "Chasing Waterfalls Across Iceland",
+  ad5u0u: "Gigi Ros, Live with MusikaliVR",
+  "79qu73": "Rave the Planet 2026, Berlin (Part 2)",
+  "5sf48x": "Alien Sizes, Seen in First Person",
+  jms9nd: "Ace Combat 8: Wings of Theve, a Machinima",
+  dymxk6: "Greece 2026 Recap: The Journey So Far",
+  xamjvm: "Street Fighter 6: Chun-Li vs Cammy",
+  bcvjla: "Final Fantasy VII Remake: Don Corneo's Audition",
+  "72jjd1": "A Train Through a Café: Hanoi's Train Street",
+};

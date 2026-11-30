@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { avatarSlugs } from "../avatars";
+import { avatarSlugs, videoAvatarSource } from "../avatars";
 import { initials } from "../format";
 import { posterSources } from "../media";
 import type { Program } from "../data";
@@ -46,9 +46,11 @@ export function Poster({
 }
 
 /** Channel avatar: the real image when we have it, initials otherwise. */
-export function Avatar({ slug, name }: { slug: string; name: string }) {
-  if (avatarSlugs.has(slug)) {
-    return <img src={`/avatars/${slug}.webp`} alt="" width={36} height={36} loading="lazy" decoding="async" />;
+export function Avatar({ slug, name, editorial = false }: { slug: string; name: string; editorial?: boolean }) {
+  const src = (editorial ? videoAvatarSource(slug) : undefined)
+    ?? (avatarSlugs.has(slug) ? `/avatars/${slug}.webp` : undefined);
+  if (src) {
+    return <img src={src} alt="" width={36} height={36} loading="lazy" decoding="async" />;
   }
   return <>{initials(name)}</>;
 }

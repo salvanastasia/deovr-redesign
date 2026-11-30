@@ -1,4 +1,6 @@
 import catalogFile from "./catalog.json" with { type: "json" };
+import { shortTitles } from "./shortTitles";
+import { videoTitles } from "./videoTitles";
 import { displayTitle } from "./titles";
 
 export type Category = "clip" | "trailer" | "short" | "news" | "live";
@@ -46,6 +48,8 @@ export interface Program {
   title: string;
   /** the title as published, for search and keyword matching */
   rawTitle: string;
+  /** a short hand-written English title, one line in the hero (shortTitles.ts) */
+  shortTitle: string;
   lines?: string[];
   category: Category;
   year: string;
@@ -129,8 +133,9 @@ export const programs: Program[] = [...grouped.entries()].map(([id, items], inde
   return {
     id,
     index: String(index + 1).padStart(2, "0"),
-    title: displayTitle(item.title),
+    title: videoTitles[id] ?? displayTitle(item.title),
     rawTitle: item.title,
+    shortTitle: shortTitles[id] ?? displayTitle(item.title).split(" · ")[0],
     category: "clip",
     year: "2026",
     durationSec: durationSeconds(item.duration),

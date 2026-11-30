@@ -10,6 +10,8 @@ const TAG_RUN = new RegExp(String.raw`(?:\bin\s+)?(?<![\w-])${TAG}(?:[\s,/]+${TA
 const ONLY_VR = /^(?:in\s+)?VR$/i;
 // emoji, flags, and the joiners / variation selectors that hold them together
 const EMOJI = /[\p{Extended_Pictographic}\p{Regional_Indicator}‍️⃣]/gu;
+// Chinese / Japanese / Korean scripts and CJK punctuation (the fullwidth "｜" separator is kept for splitting)
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿]+/gu;
 // short words kept in capitals even inside an all-caps line
 const ACRONYMS = new Set(["AI", "DJ", "EN", "FF7", "MX-5", "POV", "UK", "USA", "VR", "II", "III"]);
 const SMALL = new Set(["a", "an", "and", "at", "by", "for", "in", "of", "on", "or", "the", "to", "vs"]);
@@ -38,9 +40,6 @@ function calm(segment: string) {
 function tidy(text: string) {
   return text
     .replace(/\s+([,.!?;)\]])/g, "$1")
-    // a space where Latin text runs straight into Chinese / Japanese / Korean, and back
-    .replace(/([\p{Script=Latin}\p{N}])([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])/gu, "$1 $2")
-    .replace(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])([\p{Script=Latin}\p{N}])/gu, "$1 $2")
     .replace(/([([])\s+/g, "$1")
     .replace(/\s{2,}/g, " ")
     .replace(/^[\s–—\-:,.]+|[\s–—\-:,]+$/g, "")
@@ -48,7 +47,9 @@ function tidy(text: string) {
 }
 
 export function displayTitle(raw: string) {
-  let text = raw.replace(EMOJI, " ");
+  // English only: drop emoji and Chinese / Japanese / Korean text (and its punctuation); Latin
+  // accents stay ("Hội An", "Barış"). The raw title keeps everything for search.
+  let text = raw.replace(EMOJI, " ").replace(CJK, " ");
   // bracketed groups that are only tags or a language code: "[8K VR180]", "(VR180)", "[EN]"
   text = text.replace(/[[(]([^\])]*)[\])]/g, (group, inner: string) =>
     tidy(stripTags(inner).replace(/\b(?:EN|ENG)\b/gi, "")) ? group : " ",

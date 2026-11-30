@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Route, Routes } from "react-router-dom";
+import { GenrePick } from "./components/GenrePick";
 import { Preloader } from "./components/Preloader";
 import { Shell } from "./components/Shell";
+import { Welcome } from "./components/Welcome";
 import { Home } from "./pages/Home";
 import { Missing } from "./pages/Missing";
 import {
@@ -17,11 +19,19 @@ import {
 import { VRPage } from "./pages/VR";
 import { PlayRedirect } from "./components/PlayerOverlay";
 
+type Gate = "welcome" | "genres" | "boot" | "done";
+
 export default function App() {
-  const [ready, setReady] = useState(false);
+  // every load opens on the 3-step welcome (its own entrance) → fullscreen genres → the preloader
+  // (logo into the navbar) → feed. Skip / Esc on the welcome goes straight to the feed, no preloader.
+  const [gate, setGate] = useState<Gate>("welcome");
   return (
     <>
-      {ready ? null : <Preloader onDone={() => setReady(true)} />}
+      {gate === "boot" ? (
+        <Preloader key={gate} onDone={() => setGate("done")} />
+      ) : null}
+      {gate === "welcome" ? <Welcome onContinue={() => setGate("genres")} onSkip={() => setGate("done")} /> : null}
+      {gate === "genres" ? <GenrePick onDone={() => setGate("boot")} /> : null}
       <Routes>
         {/* one route for /vr and /vr/cinematic, so switching view keeps the page (and hand tracking) alive */}
         <Route path="vr/*" element={<VRPage />} />

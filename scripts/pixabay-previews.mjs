@@ -70,6 +70,7 @@ if (existsSync(cacheFile)) {
 let queried = 0;
 
 const cache = new Map(); // query -> clips (one request per topic, well under 100 req / 60 s)
+const everything = new Map(); // query -> every usable clip, not only the light ones (hero picks)
 async function search(query) {
   if (cache.has(query)) return cache.get(query);
   if (!raw[query]) {
@@ -92,6 +93,8 @@ async function search(query) {
         r && {
           source: "pixabay",
           remoteId: v.id,
+          // the clip's source resolution (its largest rendition); hero videos need a 4K source
+          srcWidth: Math.max(...Object.values(v.videos).map((x) => x?.width ?? 0)),
           mp4: r.url,
           // cover: the sharpest frame Pixabay offers for this clip (medium ≈ 1920 px), resized below
           poster: v.videos.medium?.thumbnail || v.videos.large?.thumbnail || r.thumbnail,
@@ -101,6 +104,12 @@ async function search(query) {
           page: v.pageURL,
           author: v.user,
           authorUrl: `https://pixabay.com/users/${encodeURIComponent(v.user)}-${v.user_id}/`,
+          // high quality for the full-screen hero: the largest rendition up to Full HD (for 4K sources
+          // Pixabay calls the 1920 one "small")
+          hd: (() => {
+            const h = [v.videos.large, v.videos.medium, v.videos.small].filter((x) => x?.url && x.width <= 1920).sort((p, q) => q.width - p.width)[0];
+            return h ? { mp4: h.url, width: h.width, height: h.height, bytes: h.size } : undefined;
+          })(),
         }
       );
     })
@@ -110,6 +119,7 @@ async function search(query) {
   const light = clips.filter((c) => c.bytes <= 4.5e6);
   const pool = (light.length ? light : [...clips].sort((a, b) => a.bytes - b.bytes)).slice(0, 12);
   cache.set(query, pool);
+  everything.set(query, clips);
   return pool;
 }
 
@@ -124,10 +134,34 @@ try {
 } catch {
   /* first run */
 }
+// the home hero rotates these (featured first, then top picks, five at most: see Home.tsx). They play
+// full screen, so their clip must come from a 4K source (3840 px or more), the lightest such clip of
+// the topic first; when a topic has none, the usual pool is used
+const flag = (id, key) => catalog.some((row) => row.id === id && row[key]);
+const heroIds = new Set(
+  [...videos.filter((v) => flag(v.id, "featured")), ...videos.filter((v) => flag(v.id, "topPick") && !flag(v.id, "featured"))]
+    .slice(0, 5)
+    .map((v) => v.id),
+);
+// picked by eye, where the automatic choice is technically fine but weak (catalog id → Pixabay id)
+const pinned = {
+  ad5u0u: 236098, // Gigi Ros, live: a crowd dancing under the stage lights (4K), not a dark aerial
+};
 const pools = new Map();
 for (const v of videos) {
   const query = topics.find(([re]) => re.test(v.title))?.[1] ?? fallback;
-  pools.set(v.id, { query, clips: await search(query) });
+  const pool = await search(query);
+  const pin = pinned[v.id] && (everything.get(query) ?? []).find((c) => c.remoteId === pinned[v.id]);
+  if (pin) {
+    pools.set(v.id, { query, clips: [pin] });
+    continue;
+  }
+  if (heroIds.has(v.id)) {
+    const uhd = (everything.get(query) ?? []).filter((c) => c.srcWidth >= 3840).sort((a, b) => a.bytes - b.bytes);
+    pools.set(v.id, { query, clips: uhd.length ? uhd : pool });
+  } else {
+    pools.set(v.id, { query, clips: pool });
+  }
 }
 const taken = new Set();
 const picks = new Map();
@@ -151,7 +185,9 @@ for (const v of videos) {
     }
     taken.add(chosen.remoteId);
   }
-  const clip = { query, ...chosen };
+  const { srcWidth, ...picked } = chosen;
+  void srcWidth;
+  const clip = { query, ...picked };
   if (store) {
     const file = new URL(`../public/previews/${v.id}.mp4`, import.meta.url);
     const res = await fetch(clip.mp4);

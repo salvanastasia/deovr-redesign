@@ -1,6 +1,7 @@
 export type Bed = {
   resume: () => Promise<void>;
-  setLevel: (on: boolean) => void;
+  /** on / off, at a volume 0..1 */
+  setLevel: (on: boolean, volume?: number) => void;
   close: () => void;
 };
 
@@ -41,12 +42,13 @@ export function createBed(seed: number): Bed {
     async resume() {
       if (ctx.state !== "running") await ctx.resume();
     },
-    setLevel(on: boolean) {
+    setLevel(on: boolean, volume = 1) {
       const t = ctx.currentTime;
+      const v = on ? Math.max(0, Math.min(1, volume)) : 0;
       tone.gain.cancelScheduledValues(t);
       noise.gain.cancelScheduledValues(t);
-      tone.gain.linearRampToValueAtTime(on ? 0.028 : 0, t + 0.06);
-      noise.gain.linearRampToValueAtTime(on ? 0.012 : 0, t + 0.06);
+      tone.gain.linearRampToValueAtTime(0.028 * v, t + 0.06);
+      noise.gain.linearRampToValueAtTime(0.012 * v, t + 0.06);
     },
     close() {
       try {

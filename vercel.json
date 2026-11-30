@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/pxv/:path*", "destination": "https://cdn.pixabay.com/video/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
