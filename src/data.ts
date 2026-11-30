@@ -1,4 +1,5 @@
 import catalogFile from "./catalog.json" with { type: "json" };
+import { displayTitle } from "./titles";
 
 export type Category = "clip" | "trailer" | "short" | "news" | "live";
 export type OpticsKind = "flat" | "180" | "360";
@@ -41,7 +42,10 @@ export function formatOf(title: string, optics: OpticsKind): VideoFormat {
 export interface Program {
   id: string;
   index: string;
+  /** for display: emoji, shouting and format tags removed (see titles.ts) */
   title: string;
+  /** the title as published, for search and keyword matching */
+  rawTitle: string;
   lines?: string[];
   category: Category;
   year: string;
@@ -125,7 +129,8 @@ export const programs: Program[] = [...grouped.entries()].map(([id, items], inde
   return {
     id,
     index: String(index + 1).padStart(2, "0"),
-    title: item.title,
+    title: displayTitle(item.title),
+    rawTitle: item.title,
     category: "clip",
     year: "2026",
     durationSec: durationSeconds(item.duration),
@@ -160,14 +165,6 @@ for (const item of catalog) {
   seenChannels.add(item.channelSlug);
   channels.push({ slug: item.channelSlug, name: item.channel, city: "" });
 }
-
-export const categoryLabel: Record<Category, string> = {
-  clip: "Video",
-  trailer: "Trailer",
-  short: "Short",
-  news: "News",
-  live: "Live",
-};
 
 export interface NavItem {
   to: string;
@@ -269,38 +266,17 @@ export function watchState(program: Program, mode?: "desktop" | "vr") {
   return { autoplay: true as const, mode };
 }
 
-export function relatedTo(program: Program, count = 4) {
-  const same = programs.filter((item) => item.id !== program.id && item.channel === program.channel);
-  const rest = programs.filter((item) => item.id !== program.id && item.channel !== program.channel);
-  return [...same, ...rest].slice(0, count);
-}
-
 export function searchPrograms(query: string) {
   const needle = query.trim().toLowerCase();
   if (!needle) return programs.slice(0, 8);
   return programs.filter((program) => {
     const channel = getChannel(program.channel);
-    return [program.title, channel?.name ?? "", program.when, opticsLabel(program.optics)]
+    return [program.title, program.rawTitle, channel?.name ?? "", program.when, opticsLabel(program.optics)]
       .join(" ")
       .toLowerCase()
       .includes(needle);
   });
 }
-
-export const kindMap: Record<string, Category> = {
-  clip: "clip",
-  trailer: "trailer",
-  corti: "short",
-  notizie: "news",
-};
-
-export const decks: Record<Category, string> = {
-  clip: "VR Videos",
-  trailer: "VR Videos",
-  short: "VR Videos",
-  news: "VR Videos",
-  live: "VR Videos",
-};
 
 /*
  * The catalogue has no category field, so each video gets one from its title (first rule that
@@ -318,7 +294,7 @@ const categoryRules: [string, RegExp][] = [
 ];
 
 export function categoryOf(program: Program): string | undefined {
-  return categoryRules.find(([, re]) => re.test(program.title))?.[0];
+  return categoryRules.find(([, re]) => re.test(program.rawTitle))?.[0];
 }
 
 /** videos in a category, one per title (the catalogue repeats some videos across sections) */

@@ -529,7 +529,7 @@ export function Dock({
               >
                 <Poster program={program} sizes="76px" />
                 <span className="dock-hit-text">
-                  <span className="dock-hit-title">{program.title}</span>
+                  <span className="dock-hit-title" title={program.title}>{program.title}</span>
                   <span className="dock-hit-meta">
                     {getChannel(program.channel)?.name} · {program.viewsLabel} views · {program.durationLabel}
                   </span>

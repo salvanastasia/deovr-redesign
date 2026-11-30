@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 import { useTitle } from "../hooks";
 
 export function Missing() {
-  useTitle("Frequenza assente");
+  useTitle("Page not found");
   return (
     <div className="missing">
       <p className="kicker">404</p>
-      <h1>Questa frequenza non esiste.</h1>
+      <h1>This page doesn’t exist.</h1>
       <Link className="btn" to="/">
-        Torna all'indice
+        Back to videos
       </Link>
     </div>
   );

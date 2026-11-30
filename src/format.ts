@@ -10,10 +10,6 @@ export function formatTime(seconds: number) {
   return `${mm}:${ss}`;
 }
 
-export function formatCount(value: number) {
-  return new Intl.NumberFormat("it-IT").format(Math.round(value));
-}
-
 export function initials(name: string) {
   const chars = [...name].filter((char) => /\p{L}|\p{N}/u.test(char));
   const first = chars[0] ?? "D";

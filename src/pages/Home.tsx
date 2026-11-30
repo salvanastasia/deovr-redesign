@@ -46,13 +46,17 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
   useTitle("VR Videos");
   const [params] = useSearchParams();
   const period = params.get("period") ?? "weekly";
-  // one dropdown open at a time; closes on outside tap or Esc
-  const [menu, setMenu] = useState<"categories" | "settings" | null>(null);
-  const menusRef = useRef<HTMLDivElement>(null);
+  // one dropdown open at a time, in one of the two copies of the buttons (inline row or floating);
+  // closes on outside tap or Esc
+  type Where = "inline" | "float";
+  const [menu, setMenuState] = useState<{ kind: "categories" | "settings"; where: Where } | null>(null);
+  const toggleMenu = (kind: "categories" | "settings", where: Where) =>
+    setMenuState((m) => (m?.kind === kind && m.where === where ? null : { kind, where }));
+  const setMenu = (next: null) => setMenuState(next);
   useEffect(() => {
     if (!menu) return;
     const onDown = (e: PointerEvent) => {
-      if (!menusRef.current?.contains(e.target as Node)) setMenu(null);
+      if (!(e.target as Element | null)?.closest?.(".feed-menus")) setMenu(null);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(null);
     window.addEventListener("pointerdown", onDown);
@@ -118,16 +122,34 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
   }, [view]);
 
 
-  const menus = (
-        <div className="feed-menus" ref={menusRef}>
+  // the inline row of buttons sits at the top of the feed; the floating copy only shows once it has
+  // scrolled out of view (html.is-feed-bar-seen hides it), so the two never show at once
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const html = document.documentElement;
+    const io = new IntersectionObserver(([entry]) => {
+      html.classList.toggle("is-feed-bar-seen", entry.isIntersecting);
+      if (entry.isIntersecting) setMenuState((m) => (m?.where === "float" ? null : m));
+    });
+    io.observe(bar);
+    return () => {
+      io.disconnect();
+      html.classList.remove("is-feed-bar-seen");
+    };
+  }, [view]);
+
+  const menus = (where: Where) => (
+        <div className="feed-menus">
           {/* categories dropdown */}
           <div className="feed-drop">
             <button
               type="button"
-              className={menu === "categories" ? "feed-drop-btn is-on" : "feed-drop-btn"}
+              className={menu?.kind === "categories" && menu.where === where ? "feed-drop-btn is-on" : "feed-drop-btn"}
               aria-haspopup="menu"
-              aria-expanded={menu === "categories"}
-              onClick={() => setMenu((m) => (m === "categories" ? null : "categories"))}
+              aria-expanded={menu?.kind === "categories" && menu.where === where}
+              onClick={() => toggleMenu("categories", where)}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
@@ -138,7 +160,7 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
               Categories
               <Chevron />
             </button>
-            {menu === "categories" ? (
+            {menu?.kind === "categories" && menu.where === where ? (
               <div className="feed-drop-menu is-grid" role="menu" aria-label="Categories">
                 {grouped.map((c) => (
                   <Link key={c.slug} role="menuitem" className="feed-drop-item" to={`/categories/${c.slug}`} onClick={() => setMenu(null)}>
@@ -156,10 +178,10 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
           <div className="feed-drop">
             <button
               type="button"
-              className={menu === "settings" ? "feed-drop-btn is-icon is-on" : "feed-drop-btn is-icon"}
+              className={menu?.kind === "settings" && menu.where === where ? "feed-drop-btn is-icon is-on" : "feed-drop-btn is-icon"}
               aria-haspopup="menu"
-              aria-expanded={menu === "settings"}
-              onClick={() => setMenu((m) => (m === "settings" ? null : "settings"))}
+              aria-expanded={menu?.kind === "settings" && menu.where === where}
+              onClick={() => toggleMenu("settings", where)}
               aria-label={activeFilters ? `Feed settings, ${activeFilters} active` : "Feed settings"}
               title="Feed settings"
             >
@@ -170,7 +192,7 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
               </svg>
               {activeFilters ? <span className="feed-settings-count">{activeFilters}</span> : null}
             </button>
-            {menu === "settings" ? (
+            {menu?.kind === "settings" && menu.where === where ? (
               <div className="feed-drop-menu" role="menu" aria-label="Feed settings">
                 <p className="feed-drop-kicker">Format</p>
                 {(["180°", "360°"] as const).map((p) => (
@@ -239,9 +261,9 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
       {/* desktop: everything under the hero sits in one raised panel */}
       <div ref={panelRef} className={view === "for-you" ? "feed-panel" : "feed-panel is-plain"}>
       {view === "for-you" ? null : <h1 className="sr-only">VR Videos</h1>}
-      {/* Categories + filters float top right (portal below); only the period stays here */}
-      {view === "trending" ? (
-      <div className="feed-bar">
+      {/* Categories + filters at the top of the feed (and the period on Trending); a floating copy
+          (portal below) takes over once this row scrolls away */}
+      <div className="feed-bar" ref={barRef}>
         {view === "trending" ? (
         <nav className="seg seg-period" aria-label="Period">
           {periods.map((item) => (
@@ -255,11 +277,11 @@ export function Home({ view = "for-you" }: { view?: "for-you" | "new" | "trendin
           ))}
         </nav>
         ) : null}
+        {menus("inline")}
       </div>
-      ) : null}
 
-      {/* Categories + filters: fixed top right, shown while the navbar is compact */}
-      {createPortal(<div className="feed-float">{menus}</div>, document.body)}
+      {/* Categories + filters: fixed (top right on desktop while the navbar is compact, bottom left on phones) */}
+      {createPortal(<div className="feed-float">{menus("float")}</div>, document.body)}
 
       <section className="feed-section">
       {view === "for-you" ? (

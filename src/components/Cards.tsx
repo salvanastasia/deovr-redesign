@@ -92,8 +92,8 @@ export function ProgramCard({
           <em className="fmt" aria-label={`Format: ${formatLabel(program)}`}>
             {formatLabel(program)}
           </em>
-          {program.premium ? <em className="is-premium">Premium</em> : null}
-          {program.topPick ? <em>Top Pick</em> : null}
+          {/* format, plus one status at most: Premium outranks Top Pick */}
+          {program.premium ? <em className="is-premium">Premium</em> : program.topPick ? <em>Top Pick</em> : null}
         </span>
         <span className="dur">{program.durationLabel}</span>
       </div>
@@ -102,14 +102,11 @@ export function ProgramCard({
           <Avatar slug={program.channel} name={channel?.name ?? program.channel} />
         </Link>
         <div className="vcard-copy">
-          <h3>
-            {program.title}
-          </h3>
+          <h3 title={program.title}>{program.title}</h3>
           <p className="vcard-meta">
             <Link to={`/channel/${program.channel}`} className="channel">
               {channel?.name}
             </Link>
-            {program.featured ? <span className="vcard-featured">Featured</span> : null}
           </p>
           <p className="vcard-meta">
             {program.viewsLabel} views
@@ -176,7 +173,7 @@ export function ProgramRow({ program }: { program: Program }) {
     <div className="row">
       <span className="row-index">{program.index}</span>
       <Poster program={program} className="row-field" sizes="92px" />
-      <span className="row-title">{program.title}</span>
+      <span className="row-title" title={program.title}>{program.title}</span>
       <span className="hide-s">{channel?.name}</span>
       <span className="hide-s">{program.viewsLabel} views</span>
       <span className="row-time">{program.durationLabel}</span>

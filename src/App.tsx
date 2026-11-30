@@ -2,11 +2,8 @@ import { useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Preloader } from "./components/Preloader";
 import { Shell } from "./components/Shell";
-import { Article } from "./pages/Article";
-import { Browse } from "./pages/Browse";
 import { Home } from "./pages/Home";
 import { Missing } from "./pages/Missing";
-import { OpticsPage } from "./pages/OpticsPage";
 import {
   CategoriesPage,
   CategoryPage,
@@ -37,7 +34,6 @@ export default function App() {
           <Route path="categories/fraff-vr" element={<Home view="fraff" />} />
           <Route path="photos" element={<Photos />} />
           <Route path="channel/:slug" element={<ChannelPage />} />
-          <Route path="canale/:slug" element={<ChannelPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="categories/:slug" element={<CategoryPage />} />
           <Route path="playlists" element={<Plain title="All Playlists" kicker="Library" />} />
@@ -58,11 +54,6 @@ export default function App() {
           <Route path="acceptable-use-policy" element={<Plain title="Acceptable Use Policy" kicker="Legal" />} />
           <Route path="contest-terms" element={<Plain title="Contest Terms" kicker="Legal" />} />
           <Route path="watch/:id" element={<PlayRedirect />} />
-          <Route path="indice/:kind" element={<Browse />} />
-          <Route path="guarda/:id" element={<PlayRedirect />} />
-          <Route path="diretta/:id" element={<PlayRedirect />} />
-          <Route path="notizie/:id" element={<Article />} />
-          <Route path="ottica" element={<OpticsPage />} />
           <Route path="*" element={<Missing />} />
         </Route>
       </Routes>

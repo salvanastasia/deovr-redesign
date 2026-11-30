@@ -33,7 +33,7 @@ function score(p: Program, m: Mood) {
   if (m.id !== "energy" && categoryOf(p) === "gameplay-vr") return 0;
   let s = 0;
   if (m.categories.includes(categoryOf(p) ?? "")) s += 2;
-  if (m.words?.test(p.title)) s += 2;
+  if (m.words?.test(p.rawTitle)) s += 2;
   if (m.minSec && p.durationSec >= m.minSec) s += 2;
   if (m.maxSec && p.durationSec <= m.maxSec) s += 2;
   return s;
@@ -151,7 +151,7 @@ export function MoodOrb() {
                     <Link to={hrefFor(p)} state={watchState(p)} className="dock-hit mood-item" onClick={() => setOpen(false)}>
                       <Poster program={p} sizes="76px" />
                       <span className="dock-hit-text">
-                        <span className="dock-hit-title">{p.title}</span>
+                        <span className="dock-hit-title" title={p.title}>{p.title}</span>
                         <span className="dock-hit-meta">
                           {getChannel(p.channel)?.name} · {p.durationLabel}
                         </span>

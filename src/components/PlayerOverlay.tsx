@@ -55,7 +55,7 @@ export function PlayerOverlay() {
       <div className="player-sheet">
         <header className="player-head">
           <span className="player-title">
-            <strong>{program.title}</strong>
+            <strong title={program.title}>{program.title}</strong>
             <small>
               {channel?.name} · {program.viewsLabel} views{program.when ? ` · ${program.when}` : ""}
             </small>
@@ -73,7 +73,7 @@ export function PlayerOverlay() {
   );
 }
 
-/** old detail-page URLs (/watch/:id, /guarda/:id, /diretta/:id) now open the player on the home page */
+/** old detail-page URLs (/watch/:id) now open the player on the home page */
 export function PlayRedirect() {
   const { id = "" } = useParams();
   return <Navigate to={`/?play=${encodeURIComponent(id)}`} replace />;

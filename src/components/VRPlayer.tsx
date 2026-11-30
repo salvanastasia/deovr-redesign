@@ -142,7 +142,7 @@ export function VRPlayer({
             </Glyph>
           </button>
           <span className="vrp-title-text" key={current.id}>
-            <strong>{current.title}</strong>
+            <strong title={current.title}>{current.title}</strong>
             <small>{channel}</small>
           </span>
           {info ? (

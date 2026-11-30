@@ -151,7 +151,7 @@ export function Screening({
         <button
           type="button"
           className="icon-btn"
-          aria-label={playing ? "Pausa" : "Riproduci"}
+          aria-label={playing ? "Pause" : "Play"}
           onClick={() => setPlaying(!playing)}
         >
           {playing ? <PauseIcon /> : <PlayIcon />}
@@ -164,7 +164,7 @@ export function Screening({
           aria-valuemin={0}
           aria-valuemax={live ? undefined : program.durationSec}
           aria-valuenow={Math.round(stamp)}
-          aria-label={live ? "Diretta in corso" : "Posizione"}
+          aria-label={live ? "Live now" : "Position"}
           onPointerDown={(event) => {
             if (live) return;
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -194,9 +194,9 @@ export function Screening({
         </div>
         <span className="time">{live ? <em className="live-tag">Live</em> : formatTime(program.durationSec)}</span>
         <button type="button" className={audioOn ? "text-btn is-on" : "text-btn"} aria-pressed={audioOn} onClick={() => void toggleAudio()}>
-          {audioOn ? "Audio" : "Muto"}
+          {audioOn ? "Sound on" : "Muted"}
         </button>
-        <div className="seg" role="group" aria-label="Modalità di visione">
+        <div className="seg" role="group" aria-label="Viewing mode">
           <button type="button" aria-pressed={mode === "desktop"} onClick={() => setMode("desktop")}>
             Desktop
           </button>
@@ -204,7 +204,7 @@ export function Screening({
             VR
           </button>
         </div>
-        <button type="button" className="icon-btn" aria-label={full ? "Esci da schermo intero" : "Schermo intero"} onClick={() => void toggleFull()}>
+        <button type="button" className="icon-btn" aria-label={full ? "Exit full screen" : "Full screen"} onClick={() => void toggleFull()}>
           <FullIcon />
         </button>
       </div>

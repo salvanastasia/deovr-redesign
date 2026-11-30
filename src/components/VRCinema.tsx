@@ -370,7 +370,7 @@ export function VRCinema({
                   </span>
                   <span className="vr-adj-text">
                     <small>{label}</small>
-                    <strong>{p.title}</strong>
+                    <strong title={p.title}>{p.title}</strong>
                   </span>
                 </button>
               ) : (
@@ -412,7 +412,7 @@ export function VRCinema({
                     <span className="vr-win-card-meta">
                       {p.viewsLabel} views · {p.when}
                     </span>
-                    <span className="vr-win-card-title">{p.title}</span>
+                    <span className="vr-win-card-title" title={p.title}>{p.title}</span>
                     <span className="vr-win-card-meta">{getChannel(p.channel)?.name}</span>
                   </span>
                 </button>

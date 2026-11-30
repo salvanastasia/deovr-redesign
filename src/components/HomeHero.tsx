@@ -147,7 +147,7 @@ export function HomeHero({ items }: { items: Program[] }) {
 
       <div className="hero-t-head" key={`h-${current.id}`}>
         <span className="hero-x-kicker">Featured · {formatLabel(current)}</span>
-        <h1>{current.title}</h1>
+        <h1 title={current.title}>{current.title}</h1>
       </div>
 
       <div className="hero-t-stage">

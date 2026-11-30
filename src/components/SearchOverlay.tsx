@@ -110,7 +110,7 @@ export function SearchOverlay({
                   onClick={onClose}
                 >
                   <span className="row-index">{program.index}</span>
-                  <span className="row-title">{program.title}</span>
+                  <span className="row-title" title={program.title}>{program.title}</span>
                   <span className="hide-s">{getChannel(program.channel)?.name}</span>
                   <span className="hide-s">{program.viewsLabel} views</span>
                   <span className="row-arrow" aria-hidden="true">

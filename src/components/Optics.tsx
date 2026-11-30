@@ -42,14 +42,14 @@ export function Optics({
   const azimuth = ((yaw % 360) + 360) % 360;
   const status =
     session
-      ? "Sessione visore attiva"
+      ? "Headset session active"
       : denied
-        ? "Permesso visore negato"
+        ? "Headset access was denied"
         : support === "ready"
-          ? "Visore disponibile"
+          ? "Headset available"
           : support === "checking"
-            ? "Ricerca visore"
-            : "Nessun visore rilevato — anteprima ottica";
+            ? "Looking for a headset…"
+            : "No headset found — lens preview";
 
   async function enter() {
     const xr = getXR();
@@ -88,9 +88,9 @@ export function Optics({
     >
       <div className="optics-floor" aria-hidden="true" />
       <div className="optics-hud" onPointerDown={(event) => event.stopPropagation()}>
-        <span>{program.title}</span>
+        <span title={program.title}>{program.title}</span>
         <span>{opticsLabel(projection)}</span>
-        <span>Asse {azimuth.toFixed(0).padStart(3, "0")}°</span>
+        <span>Heading {azimuth.toFixed(0).padStart(3, "0")}°</span>
       </div>
       <div className={`lenses is-${projection}`}>
         <div className="lens left">
@@ -104,7 +104,7 @@ export function Optics({
         </div>
       </div>
       <div className="optics-foot" onPointerDown={(event) => event.stopPropagation()}>
-        <div className="seg" role="group" aria-label="Proiezione">
+        <div className="seg" role="group" aria-label="Projection">
           {projections.map((item) => (
             <button
               key={item}
@@ -112,7 +112,7 @@ export function Optics({
               aria-pressed={projection === item}
               onClick={() => onProjection(item)}
             >
-              {item === "flat" ? "Piatto" : item}
+              {item === "flat" ? "Flat" : `${item}°`}
             </button>
           ))}
         </div>
@@ -124,14 +124,14 @@ export function Optics({
             max={72}
             step={0.5}
             value={ipd}
-            aria-label="Distanza interpupillare"
+            aria-label="Interpupillary distance (mm)"
             onChange={(event) => setIpd(Number(event.target.value))}
           />
           <b>{ipd.toFixed(1)}</b>
         </label>
         <span className="optics-status">{status}</span>
         <button type="button" className="btn" onClick={() => void enter()} disabled={support !== "ready" || Boolean(session)}>
-          Entra nel visore
+          Enter headset
         </button>
       </div>
       {session ? (
@@ -147,7 +147,7 @@ export function Optics({
             }}
           />
           <button type="button" className="xr-exit" onClick={() => void session.end()}>
-            Esci dal visore
+            Exit headset
           </button>
         </>
       ) : null}

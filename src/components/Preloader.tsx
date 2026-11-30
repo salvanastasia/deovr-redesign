@@ -136,7 +136,7 @@ export function Preloader({ onDone }: { onDone: () => void }) {
     <div
       className={`preload${leaving ? " is-leaving" : ""}${quick ? " is-quick" : ""}`}
       role="status"
-      aria-label="Caricamento"
+      aria-label="Loading"
       onClick={() => finishRef.current()}
     >
       <div className="preload-zones" aria-hidden="true">
