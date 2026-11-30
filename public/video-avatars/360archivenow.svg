@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <pattern id="sparse" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path fill="#39ff14" d="M0 0h2v2H0zm4 4h2v2H4z"/>
+    </pattern>
+    <pattern id="dense" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path fill="#39ff14" d="M0 0h2v2H0zm4 0h2v2H4zM2 2h2v2H2zm4 0h2v2H6zM0 4h2v2H0zm4 0h2v2H4zM2 6h2v2H2zm4 0h2v2H6z"/>
+    </pattern>
+  </defs>
+  <path fill="#1727ef" d="M0 0h96v96H0z"/>
+  <circle cx="51" cy="38" r="27" fill="url(#dense)"/>
+  <path fill="#1727ef" d="M16 59c12-2 20-8 25-16h14c5 8 13 14 25 16l-4 6H64v11H32V65H20z"/>
+  <path fill="#f555ed" d="M18 59c12-2 20-8 24-14h12c4 6 12 12 24 14l-5 4H23zm16 6h28v10H34z"/>
+  <path fill="#1727ef" d="M40 65h5v10h-5zm11 0h5v10h-5z"/>
+  <path fill="url(#sparse)" d="M0 77h96v7H0z"/>
+  <path fill="url(#dense)" d="M0 84h96v12H0z"/>
+</svg>
